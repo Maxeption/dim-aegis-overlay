@@ -46104,7 +46104,7 @@
       "piece2Numbers": "Trigger: 3 subclass-debuffed kills, no ICD or rank requirement | Effect: Orb of Power",
       "piece2Rating": "C",
       "piece4Name": "Dream-Devourer",
-      "piece4Desc": "good for controllable environments for getting Devour on non-Devour subclasses, otherwise DR isn't that high",
+      "piece4Desc": "good for controllable environments for getting Devour on non-Devour subclasses, DR isn't that high though",
       "piece4Numbers": "Trigger: elite+ finisher\nDevour | Effect: Devour\n20% DR",
       "piece4Rating": "A",
       "source": "Root of Nightmares",
