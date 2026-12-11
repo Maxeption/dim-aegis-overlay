@@ -46772,7 +46772,7 @@
       },
       {
         "role": "hunter DPS",
-        "name": "Celestial Nighthawk",
+        "name": "Shards of Galanor",
         "source": "Rahool",
         "priorityNum": 1,
         "priority": "high",
@@ -46780,7 +46780,7 @@
         "column2": "N/A",
         "alternatives": [
           "Fortune's Favor",
-          "Shards of Galanor",
+          "Celestial Nighthawk",
           "Speedloader Slacks"
         ],
         "isArmor": true,
@@ -47802,9 +47802,9 @@
         "isArmor": true,
         "isExotic": false
       },
-      "celestial nighthawk": {
+      "shards of galanor": {
         "role": "hunter DPS",
-        "name": "Celestial Nighthawk",
+        "name": "Shards of Galanor",
         "source": "Rahool",
         "priorityNum": 1,
         "priority": "high",
@@ -47812,7 +47812,7 @@
         "column2": "N/A",
         "alternatives": [
           "Fortune's Favor",
-          "Shards of Galanor",
+          "Celestial Nighthawk",
           "Speedloader Slacks"
         ],
         "isArmor": true,
@@ -48790,14 +48790,14 @@
         "priority": "medium",
         "priorityNum": 2
       },
-      "shards of galanor": {
-        "primaryName": "Celestial Nighthawk",
+      "celestial nighthawk": {
+        "primaryName": "Shards of Galanor",
         "role": "hunter DPS",
         "priority": "high",
         "priorityNum": 1
       },
       "speedloader slacks": {
-        "primaryName": "Celestial Nighthawk",
+        "primaryName": "Shards of Galanor",
         "role": "hunter DPS",
         "priority": "high",
         "priorityNum": 1
