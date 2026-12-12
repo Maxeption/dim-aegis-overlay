@@ -46006,18 +46006,31 @@
       "source": "Vault of Glass",
       "sourceType": "Raid"
     },
-    "exodus down": {
-      "setName": "Exodus Down",
-      "piece2Name": "Emergency Electromagnet",
-      "piece2Desc": "not particularly useful unless paired with 4pc. or mod setup",
-      "piece2Numbers": "Trigger: critical health | Effect: collects nearby orbs and ammo within 10?m, multiple orbs count as simultaneous for 4pc.",
-      "piece2Rating": "C",
-      "piece4Name": "Repurposed Charge",
-      "piece4Desc": "probably most consistent build-agnostic survivability set bonus in the game",
-      "piece4Numbers": "Trigger: gaining, losing, or spending Armor Charge | Effect: 13% / 21% / 30% (up to 35%) DR, start/extensions are 3s per stack, 5? HP heal and starts crit health regen",
-      "piece4Rating": "S",
-      "source": "Nessus",
+    "crystocrene": {
+      "setName": "Crystocrene",
+      "piece2Name": "Resupply",
+      "piece2Desc": "probably currently bugged and works in combat; actually pretty decent and about doubles ammo gen if 5 kills/12s",
+      "piece2Numbers": "Trigger: kill (12s ICD) | Effect: additive 20% ammo progress for both types (effectively ~7x at 0, ~3-3.5x at 100) and Orb Of Power",
+      "piece2Rating": "S",
+      "piece4Name": "From the Storm",
+      "piece4Desc": "passive time requirement is extremely long and unlikely to activate in endgame content",
+      "piece4Numbers": "Trigger: being out of combat for 12s | Effect: Frost Armor buildup every 4?s until reentering combat",
+      "piece4Rating": "D",
+      "source": "Europa",
       "sourceType": "Destination"
+    },
+    "oryx's memory": {
+      "setName": "Oryx's Memory",
+      "piece2Name": "Iron Sharpens Iron",
+      "piece2Desc": "still pretty solid post-nerf in elite-heavy encounters, just not overpowered, worse than Europa 2pc. with lower elite presence",
+      "piece2Numbers": "Trigger: elite+ kill | Effect: additive 12% special ammo progress, 7.5% heavy ammo progress",
+      "piece2Rating": "S",
+      "piece4Name": "Ascendant Escape",
+      "piece4Desc": "instant tracking break and invis when needed is very helpful",
+      "piece4Numbers": "Trigger: critical health after elite+ kill | Effect: invisibility for 6-8s, no ICD",
+      "piece4Rating": "A",
+      "source": "King's Fall",
+      "sourceType": "Raid"
     },
     "promised": {
       "setName": "Promised",
@@ -46044,6 +46057,19 @@
       "piece4Rating": "S",
       "source": "Spire of the Watcher",
       "sourceType": "Dungeon"
+    },
+    "exodus down": {
+      "setName": "Exodus Down",
+      "piece2Name": "Emergency Electromagnet",
+      "piece2Desc": "not particularly useful unless paired with 4pc. or mod setup",
+      "piece2Numbers": "Trigger: critical health | Effect: collects nearby orbs and ammo within 10?m, multiple orbs count as simultaneous for 4pc.",
+      "piece2Rating": "C",
+      "piece4Name": "Repurposed Charge",
+      "piece4Desc": "probably most consistent build-agnostic survivability set bonus in the game",
+      "piece4Numbers": "Trigger: gaining, losing, or spending Armor Charge | Effect: 13% / 21% / 30% (up to 35%) DR, start/extensions are 3s per stack, 5? HP heal and starts crit health regen",
+      "piece4Rating": "S",
+      "source": "Nessus",
+      "sourceType": "Destination"
     },
     "coda": {
       "setName": "CODA",
@@ -46084,19 +46110,6 @@
       "source": "Deep Stone Crypt",
       "sourceType": "Raid"
     },
-    "crystocrene": {
-      "setName": "Crystocrene",
-      "piece2Name": "Resupply",
-      "piece2Desc": "probably currently bugged and works in combat; actually pretty decent and about doubles ammo gen if 5 kills/12s",
-      "piece2Numbers": "Trigger: kill (12s ICD) | Effect: additive 20% ammo progress for both types (effectively ~7x at 0, ~3-3.5x at 100) and Orb Of Power",
-      "piece2Rating": "A",
-      "piece4Name": "From the Storm",
-      "piece4Desc": "passive time requirement is extremely long and unlikely to activate in endgame content",
-      "piece4Numbers": "Trigger: being out of combat for 12s | Effect: Frost Armor buildup every 4?s until reentering combat",
-      "piece4Rating": "D",
-      "source": "Europa",
-      "sourceType": "Destination"
-    },
     "nezarec's nightmare": {
       "setName": "Nezarec's Nightmare",
       "piece2Name": "Bad Dreams",
@@ -46121,19 +46134,6 @@
       "piece4Numbers": "Trigger: damaging miniboss+ enemies (10 stacks, 1s ICD, any damage) | Effect: 15% damage to minor/elites, 1-2 stacks (minor/elite) removed on kill (1s window?)",
       "piece4Rating": "D",
       "source": "Pantheon",
-      "sourceType": "Raid"
-    },
-    "oryx's memory": {
-      "setName": "Oryx's Memory",
-      "piece2Name": "Iron Sharpens Iron",
-      "piece2Desc": "still pretty solid post-nerf in elite-heavy encounters, just not overpowered, worse than Europa 2pc. with lower elite presence",
-      "piece2Numbers": "Trigger: elite+ kill | Effect: additive 12% special ammo progress, 7.5% heavy ammo progress",
-      "piece2Rating": "A",
-      "piece4Name": "Ascendant Escape",
-      "piece4Desc": "instant tracking break and invis when needed is very helpful",
-      "piece4Numbers": "Trigger: critical health after elite+ kill | Effect: invisibility for 6-8s, no ICD",
-      "piece4Rating": "A",
-      "source": "King's Fall",
       "sourceType": "Raid"
     },
     "deep explorer": {
