@@ -72,7 +72,7 @@
       "origin": "Photoinhibition",
       "source": "Garden of Salvation",
       "notes": "very solid void auto overall, not best archetype but has core perks",
-      "rank": "9",
+      "rank": "8",
       "tier": "S",
       "mw": "Reload"
     },
@@ -106,21 +106,6 @@
       "tier": "S",
       "mw": "Reload"
     },
-    "positive outlook": {
-      "name": "Positive Outlook",
-      "energy": "Void",
-      "frame": "Precision",
-      "barrel": "Fluted Barrel\nArrowhead Brake",
-      "mag": "High-Caliber Rounds\nAlloy Magazine",
-      "perk1": "Repulsor Brace\nWithering Gaze",
-      "perk2": "Destabilizing Rounds\nMega Kill Clip",
-      "origin": "Accelerated Assault",
-      "source": "Fireteam Ops",
-      "notes": "one of the less favorable auto archetypes, but perk combos are solid and origin trait is pretty decent",
-      "rank": "7",
-      "tier": "S",
-      "mw": "Reload"
-    },
     "age-old bond": {
       "name": "Age-Old Bond",
       "energy": "Void",
@@ -132,7 +117,7 @@
       "origin": "Explosive Pact",
       "source": "Last Wish",
       "notes": "solid archetype, classic void combo, has double splash access, no High-Cal and terrible origin",
-      "rank": "8",
+      "rank": "7",
       "tier": "S",
       "mw": "Reload"
     },
@@ -147,6 +132,21 @@
       "origin": "None",
       "source": "Competitive",
       "notes": "great perk pairing and archetype, just no origin",
+      "rank": "9",
+      "tier": "S",
+      "mw": "Reload"
+    },
+    "positive outlook": {
+      "name": "Positive Outlook",
+      "energy": "Void",
+      "frame": "Precision",
+      "barrel": "Fluted Barrel\nArrowhead Brake",
+      "mag": "High-Caliber Rounds\nAlloy Magazine",
+      "perk1": "Repulsor Brace\nWithering Gaze",
+      "perk2": "Destabilizing Rounds\nMega Kill Clip",
+      "origin": "Accelerated Assault",
+      "source": "Fireteam Ops",
+      "notes": "one of the less favorable auto archetypes, but perk combos are solid and origin trait is pretty decent",
       "rank": "10",
       "tier": "S",
       "mw": "Reload"
@@ -163,7 +163,7 @@
       "source": "EDZ",
       "notes": "very strong origin trait in context, classic kinetic combo, best archetype",
       "rank": "11",
-      "tier": "A",
+      "tier": "S",
       "mw": "Reload"
     },
     "abyss defiant": {
@@ -1397,6 +1397,21 @@
       "tier": "S",
       "mw": "Reload"
     },
+    "ancient gospel": {
+      "name": "Ancient Gospel",
+      "energy": "Void",
+      "frame": "Adaptive",
+      "barrel": "Fluted Barrel",
+      "mag": "Alloy Magazine",
+      "perk1": "Destabilizing Rounds\nRepulsor Brace",
+      "perk2": "Explosive Payload\nDemoralize",
+      "origin": "Photoinhibition",
+      "source": "Garden of Salvation",
+      "notes": "solid origin given barrier intrinsic, Repulsor + EP solid with artifact support",
+      "rank": "4",
+      "tier": "S",
+      "mw": "Reload"
+    },
     "exalted truth": {
       "name": "Exalted Truth",
       "energy": "Void",
@@ -1408,7 +1423,7 @@
       "origin": "Fleet Footed",
       "source": "Trials",
       "notes": "not particularly remarkable but has classic void combo on good frame, poor origin, only Withering option",
-      "rank": "4",
+      "rank": "5",
       "tier": "S",
       "mw": "Reload"
     },
@@ -1423,7 +1438,7 @@
       "origin": "Accelerated Assault",
       "source": "Renegades",
       "notes": "strongest possible double splash stasis combo, great frame, solid origin",
-      "rank": "5",
+      "rank": "6",
       "tier": "S",
       "mw": "Cooling Efficiency"
     },
@@ -1438,7 +1453,7 @@
       "origin": "Elliptical Orbit",
       "source": "Pantheon",
       "notes": "most potent double splash solar option, solid origin and great frame too",
-      "rank": "6",
+      "rank": "7",
       "tier": "S",
       "versionTag": "pantheon",
       "mw": "Reload"
@@ -1454,7 +1469,7 @@
       "origin": "Runneth Over",
       "source": "King's Fall",
       "notes": "interesting Redirection pairing, very lethal perk combos but lacks sustain",
-      "rank": "7",
+      "rank": "8",
       "tier": "S",
       "mw": "Reload"
     },
@@ -1469,7 +1484,7 @@
       "origin": "Nanotech Tracer Missiles",
       "source": "Neomuna",
       "notes": "basically a Zaouli's with a better origin trait and no Redirection",
-      "rank": "8",
+      "rank": "9",
       "tier": "S",
       "mw": "Reload"
     },
@@ -1484,7 +1499,7 @@
       "origin": "Unburied Treasure",
       "source": "Grasp of Avarice",
       "notes": "same pairings as Modified B-7 but has Meganeura and Chaos diversity with worse damage profile",
-      "rank": "9",
+      "rank": "10",
       "tier": "S",
       "mw": "Reload"
     },
@@ -1499,7 +1514,7 @@
       "origin": "Fleet Footed",
       "source": "Trials",
       "notes": "decent double splash for a strand HC, great archetype, StL + EP option",
-      "rank": "10",
+      "rank": "11",
       "tier": "A",
       "mw": "Reload"
     },
@@ -1514,7 +1529,7 @@
       "origin": "Ignoble Deeds",
       "source": "Shattered Throne",
       "notes": "crystal spam perk combo and StL + EP access on a great frame, mediocre origin",
-      "rank": "11",
+      "rank": "12",
       "tier": "A",
       "mw": "Reload"
     },
@@ -1529,7 +1544,7 @@
       "origin": "Accelerated Assault",
       "source": "Fireteam Ops",
       "notes": "kinetic splash combo isn't the greatest, StL + EP access on a 180 though",
-      "rank": "12",
+      "rank": "13",
       "tier": "A",
       "mw": "Reload"
     },
@@ -1544,7 +1559,7 @@
       "origin": "Subjugation",
       "source": "Sundered Doctrine",
       "notes": "weaker double splash, but excellent origin trait on an decent archetype",
-      "rank": "13",
+      "rank": "14",
       "tier": "A",
       "mw": "Reload"
     },
@@ -1559,7 +1574,7 @@
       "origin": "Explosive Pact",
       "source": "Last Wish",
       "notes": "interesting arc splash/single target combos, mediocre origin though",
-      "rank": "14",
+      "rank": "15",
       "tier": "A",
       "mw": "Reload"
     },
@@ -1574,7 +1589,7 @@
       "origin": "None",
       "source": "Crucible",
       "notes": "adaptive frame damage profile, no origin but classic stasis double splash combo",
-      "rank": "15",
+      "rank": "16",
       "tier": "A",
       "mw": "Reload"
     },
@@ -1589,7 +1604,7 @@
       "origin": "Indomitability",
       "source": "Onslaught",
       "notes": "solid double splash, great frame, decent origin",
-      "rank": "16",
+      "rank": "17",
       "tier": "A",
       "mw": "Reload"
     },
@@ -1604,7 +1619,7 @@
       "origin": "Timelost Magazine",
       "source": "Vault of Glass",
       "notes": "not the best double splash options, great origin and frame, but otherwise not very remarkable",
-      "rank": "17",
+      "rank": "18",
       "tier": "A",
       "mw": "Reload"
     },
@@ -1619,7 +1634,7 @@
       "origin": "Indomitability",
       "source": "Onslaught",
       "notes": "had some novel kinetic combos on release, solid frame, not mind-blowing",
-      "rank": "18",
+      "rank": "19",
       "tier": "A",
       "mw": "Reload"
     },
@@ -1634,7 +1649,7 @@
       "origin": "Häkke Breach Armaments",
       "source": "Tenet of Bravery",
       "notes": "very solid for crystal-based builds, great frame and Hakke + Crystalline pairing",
-      "rank": "19",
+      "rank": "20",
       "tier": "A",
       "mw": "Reload"
     },
@@ -1649,7 +1664,7 @@
       "origin": "Gun and Run",
       "source": "Gambit",
       "notes": "double splash and a solid frame, just not a lot of perk diversity and a bad origin",
-      "rank": "20",
+      "rank": "21",
       "tier": "A",
       "mw": "Reload"
     },
@@ -1664,7 +1679,7 @@
       "origin": "Bray Inheritance",
       "source": "Deep Stone Crypt",
       "notes": "probably best Voltshot hand cannon, still lower in lethality compared to other splash combos",
-      "rank": "21",
+      "rank": "22",
       "tier": "A",
       "mw": "Reload"
     },
@@ -1679,7 +1694,7 @@
       "origin": "Häkke Breach Armaments",
       "source": "Trials",
       "notes": "pairs well with Lucky Pants when avoiding Out of Luck, honestly not much use otherwise",
-      "rank": "22",
+      "rank": "23",
       "tier": "B",
       "mw": "Reload"
     },
@@ -1694,7 +1709,7 @@
       "origin": "Omolon Fluid Dynamics",
       "source": "Banshee",
       "notes": "decent frame, not the best QoL, classic void combo, bad origin",
-      "rank": "23",
+      "rank": "24",
       "tier": "B",
       "mw": "Reload"
     },
@@ -1709,7 +1724,7 @@
       "origin": "Eyes Up",
       "source": "Cosmodrome",
       "notes": "basically a worse Service Revolver for neutral, similar for StL + EP though",
-      "rank": "24",
+      "rank": "25",
       "tier": "B",
       "mw": "Reload"
     },
@@ -1724,7 +1739,7 @@
       "origin": "Dealer's Choice",
       "source": "Pale Heart",
       "notes": "decent origin, fine archetype, crystal spam perk combo",
-      "rank": "25",
+      "rank": "26",
       "tier": "B",
       "mw": "Reload"
     },
@@ -1739,21 +1754,6 @@
       "origin": "Exhaustive Research",
       "source": "Kepler",
       "notes": "decent archetype, not a great user of Heal Clip, splash options are decent",
-      "rank": "26",
-      "tier": "B",
-      "mw": "Reload"
-    },
-    "ancient gospel": {
-      "name": "Ancient Gospel",
-      "energy": "Void",
-      "frame": "Adaptive",
-      "barrel": "Fluted Barrel",
-      "mag": "Alloy Magazine",
-      "perk1": "Destabilizing Rounds\nRepulsor Brace",
-      "perk2": "Explosive Payload\nDemoralize",
-      "origin": "Photoinhibition",
-      "source": "Garden of Salvation",
-      "notes": "not bad besides lacking proper void combo, solid archetype and decent origin",
       "rank": "27",
       "tier": "B",
       "mw": "Reload"
@@ -14581,7 +14581,7 @@
         "origin": "Photoinhibition",
         "source": "Garden of Salvation",
         "notes": "very solid void auto overall, not best archetype but has core perks",
-        "rank": "9",
+        "rank": "8",
         "tier": "S",
         "mw": "Reload"
       }
@@ -14620,23 +14620,6 @@
         "mw": "Reload"
       }
     ],
-    "positive outlook": [
-      {
-        "name": "Positive Outlook",
-        "energy": "Void",
-        "frame": "Precision",
-        "barrel": "Fluted Barrel\nArrowhead Brake",
-        "mag": "High-Caliber Rounds\nAlloy Magazine",
-        "perk1": "Repulsor Brace\nWithering Gaze",
-        "perk2": "Destabilizing Rounds\nMega Kill Clip",
-        "origin": "Accelerated Assault",
-        "source": "Fireteam Ops",
-        "notes": "one of the less favorable auto archetypes, but perk combos are solid and origin trait is pretty decent",
-        "rank": "7",
-        "tier": "S",
-        "mw": "Reload"
-      }
-    ],
     "age-old bond": [
       {
         "name": "Age-Old Bond",
@@ -14649,7 +14632,7 @@
         "origin": "Explosive Pact",
         "source": "Last Wish",
         "notes": "solid archetype, classic void combo, has double splash access, no High-Cal and terrible origin",
-        "rank": "8",
+        "rank": "7",
         "tier": "S",
         "mw": "Reload"
       }
@@ -14666,6 +14649,23 @@
         "origin": "None",
         "source": "Competitive",
         "notes": "great perk pairing and archetype, just no origin",
+        "rank": "9",
+        "tier": "S",
+        "mw": "Reload"
+      }
+    ],
+    "positive outlook": [
+      {
+        "name": "Positive Outlook",
+        "energy": "Void",
+        "frame": "Precision",
+        "barrel": "Fluted Barrel\nArrowhead Brake",
+        "mag": "High-Caliber Rounds\nAlloy Magazine",
+        "perk1": "Repulsor Brace\nWithering Gaze",
+        "perk2": "Destabilizing Rounds\nMega Kill Clip",
+        "origin": "Accelerated Assault",
+        "source": "Fireteam Ops",
+        "notes": "one of the less favorable auto archetypes, but perk combos are solid and origin trait is pretty decent",
         "rank": "10",
         "tier": "S",
         "mw": "Reload"
@@ -14684,7 +14684,7 @@
         "source": "EDZ",
         "notes": "very strong origin trait in context, classic kinetic combo, best archetype",
         "rank": "11",
-        "tier": "A",
+        "tier": "S",
         "mw": "Reload"
       }
     ],
@@ -16081,6 +16081,23 @@
         "mw": "Reload"
       }
     ],
+    "ancient gospel": [
+      {
+        "name": "Ancient Gospel",
+        "energy": "Void",
+        "frame": "Adaptive",
+        "barrel": "Fluted Barrel",
+        "mag": "Alloy Magazine",
+        "perk1": "Destabilizing Rounds\nRepulsor Brace",
+        "perk2": "Explosive Payload\nDemoralize",
+        "origin": "Photoinhibition",
+        "source": "Garden of Salvation",
+        "notes": "solid origin given barrier intrinsic, Repulsor + EP solid with artifact support",
+        "rank": "4",
+        "tier": "S",
+        "mw": "Reload"
+      }
+    ],
     "exalted truth": [
       {
         "name": "Exalted Truth",
@@ -16093,7 +16110,7 @@
         "origin": "Fleet Footed",
         "source": "Trials",
         "notes": "not particularly remarkable but has classic void combo on good frame, poor origin, only Withering option",
-        "rank": "4",
+        "rank": "5",
         "tier": "S",
         "mw": "Reload"
       }
@@ -16110,7 +16127,7 @@
         "origin": "Accelerated Assault",
         "source": "Renegades",
         "notes": "strongest possible double splash stasis combo, great frame, solid origin",
-        "rank": "5",
+        "rank": "6",
         "tier": "S",
         "mw": "Cooling Efficiency"
       }
@@ -16127,7 +16144,7 @@
         "origin": "Elliptical Orbit",
         "source": "Pantheon",
         "notes": "most potent double splash solar option, solid origin and great frame too",
-        "rank": "6",
+        "rank": "7",
         "tier": "S",
         "versionTag": "pantheon",
         "mw": "Reload"
@@ -16143,7 +16160,7 @@
         "origin": "Runneth Over",
         "source": "King's Fall",
         "notes": "interesting Redirection pairing, very lethal perk combos but lacks sustain",
-        "rank": "7",
+        "rank": "8",
         "tier": "S",
         "mw": "Reload"
       }
@@ -16160,7 +16177,7 @@
         "origin": "Nanotech Tracer Missiles",
         "source": "Neomuna",
         "notes": "basically a Zaouli's with a better origin trait and no Redirection",
-        "rank": "8",
+        "rank": "9",
         "tier": "S",
         "mw": "Reload"
       }
@@ -16177,7 +16194,7 @@
         "origin": "Unburied Treasure",
         "source": "Grasp of Avarice",
         "notes": "same pairings as Modified B-7 but has Meganeura and Chaos diversity with worse damage profile",
-        "rank": "9",
+        "rank": "10",
         "tier": "S",
         "mw": "Reload"
       }
@@ -16194,7 +16211,7 @@
         "origin": "Fleet Footed",
         "source": "Trials",
         "notes": "decent double splash for a strand HC, great archetype, StL + EP option",
-        "rank": "10",
+        "rank": "11",
         "tier": "A",
         "mw": "Reload"
       }
@@ -16211,7 +16228,7 @@
         "origin": "Ignoble Deeds",
         "source": "Shattered Throne",
         "notes": "crystal spam perk combo and StL + EP access on a great frame, mediocre origin",
-        "rank": "11",
+        "rank": "12",
         "tier": "A",
         "mw": "Reload"
       }
@@ -16228,7 +16245,7 @@
         "origin": "Accelerated Assault",
         "source": "Fireteam Ops",
         "notes": "kinetic splash combo isn't the greatest, StL + EP access on a 180 though",
-        "rank": "12",
+        "rank": "13",
         "tier": "A",
         "mw": "Reload"
       }
@@ -16245,7 +16262,7 @@
         "origin": "Subjugation",
         "source": "Sundered Doctrine",
         "notes": "weaker double splash, but excellent origin trait on an decent archetype",
-        "rank": "13",
+        "rank": "14",
         "tier": "A",
         "mw": "Reload"
       }
@@ -16262,7 +16279,7 @@
         "origin": "Explosive Pact",
         "source": "Last Wish",
         "notes": "interesting arc splash/single target combos, mediocre origin though",
-        "rank": "14",
+        "rank": "15",
         "tier": "A",
         "mw": "Reload"
       }
@@ -16279,7 +16296,7 @@
         "origin": "None",
         "source": "Crucible",
         "notes": "adaptive frame damage profile, no origin but classic stasis double splash combo",
-        "rank": "15",
+        "rank": "16",
         "tier": "A",
         "mw": "Reload"
       }
@@ -16296,7 +16313,7 @@
         "origin": "Indomitability",
         "source": "Onslaught",
         "notes": "solid double splash, great frame, decent origin",
-        "rank": "16",
+        "rank": "17",
         "tier": "A",
         "mw": "Reload"
       }
@@ -16313,7 +16330,7 @@
         "origin": "Timelost Magazine",
         "source": "Vault of Glass",
         "notes": "not the best double splash options, great origin and frame, but otherwise not very remarkable",
-        "rank": "17",
+        "rank": "18",
         "tier": "A",
         "mw": "Reload"
       }
@@ -16330,7 +16347,7 @@
         "origin": "Indomitability",
         "source": "Onslaught",
         "notes": "had some novel kinetic combos on release, solid frame, not mind-blowing",
-        "rank": "18",
+        "rank": "19",
         "tier": "A",
         "mw": "Reload"
       }
@@ -16347,7 +16364,7 @@
         "origin": "Häkke Breach Armaments",
         "source": "Tenet of Bravery",
         "notes": "very solid for crystal-based builds, great frame and Hakke + Crystalline pairing",
-        "rank": "19",
+        "rank": "20",
         "tier": "A",
         "mw": "Reload"
       }
@@ -16364,7 +16381,7 @@
         "origin": "Gun and Run",
         "source": "Gambit",
         "notes": "double splash and a solid frame, just not a lot of perk diversity and a bad origin",
-        "rank": "20",
+        "rank": "21",
         "tier": "A",
         "mw": "Reload"
       }
@@ -16381,7 +16398,7 @@
         "origin": "Bray Inheritance",
         "source": "Deep Stone Crypt",
         "notes": "probably best Voltshot hand cannon, still lower in lethality compared to other splash combos",
-        "rank": "21",
+        "rank": "22",
         "tier": "A",
         "mw": "Reload"
       }
@@ -16398,7 +16415,7 @@
         "origin": "Häkke Breach Armaments",
         "source": "Trials",
         "notes": "pairs well with Lucky Pants when avoiding Out of Luck, honestly not much use otherwise",
-        "rank": "22",
+        "rank": "23",
         "tier": "B",
         "mw": "Reload"
       }
@@ -16415,7 +16432,7 @@
         "origin": "Omolon Fluid Dynamics",
         "source": "Banshee",
         "notes": "decent frame, not the best QoL, classic void combo, bad origin",
-        "rank": "23",
+        "rank": "24",
         "tier": "B",
         "mw": "Reload"
       }
@@ -16432,7 +16449,7 @@
         "origin": "Eyes Up",
         "source": "Cosmodrome",
         "notes": "basically a worse Service Revolver for neutral, similar for StL + EP though",
-        "rank": "24",
+        "rank": "25",
         "tier": "B",
         "mw": "Reload"
       }
@@ -16449,7 +16466,7 @@
         "origin": "Dealer's Choice",
         "source": "Pale Heart",
         "notes": "decent origin, fine archetype, crystal spam perk combo",
-        "rank": "25",
+        "rank": "26",
         "tier": "B",
         "mw": "Reload"
       }
@@ -16466,23 +16483,6 @@
         "origin": "Exhaustive Research",
         "source": "Kepler",
         "notes": "decent archetype, not a great user of Heal Clip, splash options are decent",
-        "rank": "26",
-        "tier": "B",
-        "mw": "Reload"
-      }
-    ],
-    "ancient gospel": [
-      {
-        "name": "Ancient Gospel",
-        "energy": "Void",
-        "frame": "Adaptive",
-        "barrel": "Fluted Barrel",
-        "mag": "Alloy Magazine",
-        "perk1": "Destabilizing Rounds\nRepulsor Brace",
-        "perk2": "Explosive Payload\nDemoralize",
-        "origin": "Photoinhibition",
-        "source": "Garden of Salvation",
-        "notes": "not bad besides lacking proper void combo, solid archetype and decent origin",
         "rank": "27",
         "tier": "B",
         "mw": "Reload"
@@ -30803,21 +30803,6 @@
         "mw": "Reload"
       },
       {
-        "name": "Positive Outlook",
-        "energy": "Void",
-        "frame": "Precision",
-        "barrel": "Fluted Barrel\nArrowhead Brake",
-        "mag": "High-Caliber Rounds\nAlloy Magazine",
-        "perk1": "Repulsor Brace\nWithering Gaze",
-        "perk2": "Destabilizing Rounds\nMega Kill Clip",
-        "origin": "Accelerated Assault",
-        "source": "Fireteam Ops",
-        "notes": "one of the less favorable auto archetypes, but perk combos are solid and origin trait is pretty decent",
-        "rank": "7",
-        "tier": "S",
-        "mw": "Reload"
-      },
-      {
         "name": "Age-Old Bond",
         "energy": "Void",
         "frame": "High-Impact",
@@ -30828,7 +30813,7 @@
         "origin": "Explosive Pact",
         "source": "Last Wish",
         "notes": "solid archetype, classic void combo, has double splash access, no High-Cal and terrible origin",
-        "rank": "8",
+        "rank": "7",
         "tier": "S",
         "mw": "Reload"
       },
@@ -30843,7 +30828,7 @@
         "origin": "Photoinhibition",
         "source": "Garden of Salvation",
         "notes": "very solid void auto overall, not best archetype but has core perks",
-        "rank": "9",
+        "rank": "8",
         "tier": "S",
         "mw": "Reload"
       },
@@ -30858,6 +30843,21 @@
         "origin": "None",
         "source": "Competitive",
         "notes": "great perk pairing and archetype, just no origin",
+        "rank": "9",
+        "tier": "S",
+        "mw": "Reload"
+      },
+      {
+        "name": "Positive Outlook",
+        "energy": "Void",
+        "frame": "Precision",
+        "barrel": "Fluted Barrel\nArrowhead Brake",
+        "mag": "High-Caliber Rounds\nAlloy Magazine",
+        "perk1": "Repulsor Brace\nWithering Gaze",
+        "perk2": "Destabilizing Rounds\nMega Kill Clip",
+        "origin": "Accelerated Assault",
+        "source": "Fireteam Ops",
+        "notes": "one of the less favorable auto archetypes, but perk combos are solid and origin trait is pretty decent",
         "rank": "10",
         "tier": "S",
         "mw": "Reload"
@@ -30874,7 +30874,7 @@
         "source": "EDZ",
         "notes": "very strong origin trait in context, classic kinetic combo, best archetype",
         "rank": "11",
-        "tier": "A",
+        "tier": "S",
         "mw": "Reload"
       },
       {
@@ -32113,6 +32113,21 @@
         "mw": "Reload"
       },
       {
+        "name": "Ancient Gospel",
+        "energy": "Void",
+        "frame": "Adaptive",
+        "barrel": "Fluted Barrel",
+        "mag": "Alloy Magazine",
+        "perk1": "Destabilizing Rounds\nRepulsor Brace",
+        "perk2": "Explosive Payload\nDemoralize",
+        "origin": "Photoinhibition",
+        "source": "Garden of Salvation",
+        "notes": "solid origin given barrier intrinsic, Repulsor + EP solid with artifact support",
+        "rank": "4",
+        "tier": "S",
+        "mw": "Reload"
+      },
+      {
         "name": "Exalted Truth",
         "energy": "Void",
         "frame": "Adaptive",
@@ -32123,7 +32138,7 @@
         "origin": "Fleet Footed",
         "source": "Trials",
         "notes": "not particularly remarkable but has classic void combo on good frame, poor origin, only Withering option",
-        "rank": "4",
+        "rank": "5",
         "tier": "S",
         "mw": "Reload"
       },
@@ -32138,7 +32153,7 @@
         "origin": "Accelerated Assault",
         "source": "Renegades",
         "notes": "strongest possible double splash stasis combo, great frame, solid origin",
-        "rank": "5",
+        "rank": "6",
         "tier": "S",
         "mw": "Cooling Efficiency"
       },
@@ -32153,7 +32168,7 @@
         "origin": "Elliptical Orbit",
         "source": "Pantheon",
         "notes": "most potent double splash solar option, solid origin and great frame too",
-        "rank": "6",
+        "rank": "7",
         "tier": "S",
         "versionTag": "pantheon",
         "mw": "Reload"
@@ -32169,7 +32184,7 @@
         "origin": "Runneth Over",
         "source": "King's Fall",
         "notes": "interesting Redirection pairing, very lethal perk combos but lacks sustain",
-        "rank": "7",
+        "rank": "8",
         "tier": "S",
         "mw": "Reload"
       },
@@ -32184,7 +32199,7 @@
         "origin": "Nanotech Tracer Missiles",
         "source": "Neomuna",
         "notes": "basically a Zaouli's with a better origin trait and no Redirection",
-        "rank": "8",
+        "rank": "9",
         "tier": "S",
         "mw": "Reload"
       },
@@ -32199,7 +32214,7 @@
         "origin": "Unburied Treasure",
         "source": "Grasp of Avarice",
         "notes": "same pairings as Modified B-7 but has Meganeura and Chaos diversity with worse damage profile",
-        "rank": "9",
+        "rank": "10",
         "tier": "S",
         "mw": "Reload"
       },
@@ -32214,7 +32229,7 @@
         "origin": "Fleet Footed",
         "source": "Trials",
         "notes": "decent double splash for a strand HC, great archetype, StL + EP option",
-        "rank": "10",
+        "rank": "11",
         "tier": "A",
         "mw": "Reload"
       },
@@ -32229,7 +32244,7 @@
         "origin": "Ignoble Deeds",
         "source": "Shattered Throne",
         "notes": "crystal spam perk combo and StL + EP access on a great frame, mediocre origin",
-        "rank": "11",
+        "rank": "12",
         "tier": "A",
         "mw": "Reload"
       },
@@ -32244,7 +32259,7 @@
         "origin": "Accelerated Assault",
         "source": "Fireteam Ops",
         "notes": "kinetic splash combo isn't the greatest, StL + EP access on a 180 though",
-        "rank": "12",
+        "rank": "13",
         "tier": "A",
         "mw": "Reload"
       },
@@ -32259,7 +32274,7 @@
         "origin": "Subjugation",
         "source": "Sundered Doctrine",
         "notes": "weaker double splash, but excellent origin trait on an decent archetype",
-        "rank": "13",
+        "rank": "14",
         "tier": "A",
         "mw": "Reload"
       },
@@ -32274,7 +32289,7 @@
         "origin": "Explosive Pact",
         "source": "Last Wish",
         "notes": "interesting arc splash/single target combos, mediocre origin though",
-        "rank": "14",
+        "rank": "15",
         "tier": "A",
         "mw": "Reload"
       },
@@ -32289,7 +32304,7 @@
         "origin": "None",
         "source": "Crucible",
         "notes": "adaptive frame damage profile, no origin but classic stasis double splash combo",
-        "rank": "15",
+        "rank": "16",
         "tier": "A",
         "mw": "Reload"
       },
@@ -32304,7 +32319,7 @@
         "origin": "Indomitability",
         "source": "Onslaught",
         "notes": "solid double splash, great frame, decent origin",
-        "rank": "16",
+        "rank": "17",
         "tier": "A",
         "mw": "Reload"
       },
@@ -32319,7 +32334,7 @@
         "origin": "Timelost Magazine",
         "source": "Vault of Glass",
         "notes": "not the best double splash options, great origin and frame, but otherwise not very remarkable",
-        "rank": "17",
+        "rank": "18",
         "tier": "A",
         "mw": "Reload"
       },
@@ -32334,7 +32349,7 @@
         "origin": "Indomitability",
         "source": "Onslaught",
         "notes": "had some novel kinetic combos on release, solid frame, not mind-blowing",
-        "rank": "18",
+        "rank": "19",
         "tier": "A",
         "mw": "Reload"
       },
@@ -32349,7 +32364,7 @@
         "origin": "Häkke Breach Armaments",
         "source": "Tenet of Bravery",
         "notes": "very solid for crystal-based builds, great frame and Hakke + Crystalline pairing",
-        "rank": "19",
+        "rank": "20",
         "tier": "A",
         "mw": "Reload"
       },
@@ -32364,7 +32379,7 @@
         "origin": "Gun and Run",
         "source": "Gambit",
         "notes": "double splash and a solid frame, just not a lot of perk diversity and a bad origin",
-        "rank": "20",
+        "rank": "21",
         "tier": "A",
         "mw": "Reload"
       },
@@ -32379,7 +32394,7 @@
         "origin": "Bray Inheritance",
         "source": "Deep Stone Crypt",
         "notes": "probably best Voltshot hand cannon, still lower in lethality compared to other splash combos",
-        "rank": "21",
+        "rank": "22",
         "tier": "A",
         "mw": "Reload"
       },
@@ -32394,7 +32409,7 @@
         "origin": "Häkke Breach Armaments",
         "source": "Trials",
         "notes": "pairs well with Lucky Pants when avoiding Out of Luck, honestly not much use otherwise",
-        "rank": "22",
+        "rank": "23",
         "tier": "B",
         "mw": "Reload"
       },
@@ -32409,7 +32424,7 @@
         "origin": "Omolon Fluid Dynamics",
         "source": "Banshee",
         "notes": "decent frame, not the best QoL, classic void combo, bad origin",
-        "rank": "23",
+        "rank": "24",
         "tier": "B",
         "mw": "Reload"
       },
@@ -32424,7 +32439,7 @@
         "origin": "Eyes Up",
         "source": "Cosmodrome",
         "notes": "basically a worse Service Revolver for neutral, similar for StL + EP though",
-        "rank": "24",
+        "rank": "25",
         "tier": "B",
         "mw": "Reload"
       },
@@ -32439,7 +32454,7 @@
         "origin": "Dealer's Choice",
         "source": "Pale Heart",
         "notes": "decent origin, fine archetype, crystal spam perk combo",
-        "rank": "25",
+        "rank": "26",
         "tier": "B",
         "mw": "Reload"
       },
@@ -32454,21 +32469,6 @@
         "origin": "Exhaustive Research",
         "source": "Kepler",
         "notes": "decent archetype, not a great user of Heal Clip, splash options are decent",
-        "rank": "26",
-        "tier": "B",
-        "mw": "Reload"
-      },
-      {
-        "name": "Ancient Gospel",
-        "energy": "Void",
-        "frame": "Adaptive",
-        "barrel": "Fluted Barrel",
-        "mag": "Alloy Magazine",
-        "perk1": "Destabilizing Rounds\nRepulsor Brace",
-        "perk2": "Explosive Payload\nDemoralize",
-        "origin": "Photoinhibition",
-        "source": "Garden of Salvation",
-        "notes": "not bad besides lacking proper void combo, solid archetype and decent origin",
         "rank": "27",
         "tier": "B",
         "mw": "Reload"
