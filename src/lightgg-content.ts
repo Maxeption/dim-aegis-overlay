@@ -44,7 +44,7 @@ function saveGrades(grades: Record<string, string>, source: string) {
 
     const total = Object.keys(existing).length;
     chrome.storage.local.set({ lightggData: existing, lightggLastSync: Date.now() }, () => {
-      console.log(`[DIM Aegis Overlay LGG] [${source}] Saved ${count} new/updated grades. Total cached: ${total}`);
+      console.debug(`[DIM Aegis Overlay LGG] [${source}] Saved ${count} new/updated grades. Total cached: ${total}`);
       totalGradesFound = total;
     });
   });
@@ -57,7 +57,7 @@ function saveGrades(grades: Record<string, string>, source: string) {
 function signalCompletion() {
   if (completionSignaled) return;
   completionSignaled = true;
-  console.log('[DIM Aegis Overlay LGG] Signaling completion to background script.');
+  console.debug('[DIM Aegis Overlay LGG] Signaling completion to background script.');
   chrome.storage.local.set({ lightggSyncStatus: 'done', lightggLastSync: Date.now() });
 }
 
@@ -201,7 +201,7 @@ function runDomScrape() {
           }
         }
       }
-      console.log(
+      console.debug(
         `[DIM Aegis Overlay LGG DEBUG] DOM scan: ${allElements.length} elements, ${candidateCount} with 18-20 digit IDs, 0 grades resolved.`
       );
     }
@@ -215,7 +215,7 @@ function runDomScrape() {
 // ─────────────────────────────────────────────────────────────────────────────
 setTimeout(() => {
   if (!completionSignaled) {
-    console.log('[DIM Aegis Overlay LGG] Timeout reached — signaling completion with whatever was found.');
+    console.debug('[DIM Aegis Overlay LGG] Timeout reached — signaling completion with whatever was found.');
     signalCompletion();
   }
 }, 30000);

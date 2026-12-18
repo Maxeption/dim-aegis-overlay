@@ -1,12 +1,14 @@
 import { refreshOptionDescriptions } from './compact-options';
+import { resolveActivityMode } from './activity-mode';
 import { updateOptionsPreview, renderOptionsPreview } from './options-preview';
 import { refreshOptionHighlights, revealOption } from './options-motion';
 import { initGradeSettings } from './grade-settings';
 import { normalizeGradeSettings } from './grading';
 import { setGradeColors, setBadgeColor, resolveBadgeColor, resolveTileGlow } from './grade-colors';
 import { initLanguage, t, localizeElements } from './i18n';
-import { LocalStorageSchema, AegisMode } from './types';
+import { LocalStorageSchema, AegisMode, BadgeActivityMode } from './types';
 import { normalizeBadgeSize, normalizeBadgeVisibility, type BadgeCategory, type BadgeVisibility } from './badge-presentation';
+import { initVersionPill } from './version-pill';
 
 function localizePopup(storedLang?: string) {
   initLanguage(storedLang);
@@ -49,6 +51,7 @@ document.addEventListener('DOMContentLoaded', () => {
         'aegisPerkOrder',
         'aegisDbMode',
         'aegisMode',
+        'aegisBadgeActivityMode',
         'aegisTwoTier',
         'aegisTwoTierColors',
         'aegisBadgeColor',
@@ -111,7 +114,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (res.lastUpdated) {
           lastUpdated.textContent = new Date(res.lastUpdated).toLocaleString();
         } else {
-          lastUpdated.textContent = 'Never';
+          lastUpdated.textContent = t('statusNever');
         }
 
         // Set Weapons Count
@@ -129,7 +132,7 @@ document.addEventListener('DOMContentLoaded', () => {
           if (res.lightggLastSync) {
             lggLastUpdated.textContent = new Date(res.lightggLastSync).toLocaleString();
           } else {
-            lggLastUpdated.textContent = 'Never';
+            lggLastUpdated.textContent = t('statusNever');
           }
         }
 
@@ -150,7 +153,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // Set Language dropdown input and selection
         const langVal = res.aegisLanguage || 'auto';
         const langLabels: Record<string, string> = {
-          auto: '🌐 Auto (DIM / Browser)',
+          auto: 'Auto (DIM / Browser)',
           en: '🇺🇸 English',
           es: '🇪🇸 Español',
           ko: '🇰🇷 한국어',
@@ -214,7 +217,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         // Set Aegis Mode (PvE vs PvP) segmented control
-        const aegisModeVal = res.aegisMode || 'pve';
+        const aegisModeVal = resolveActivityMode(sourceVal, res.aegisMode);
         const aegisModeSegmented = document.getElementById('aegis-mode-segmented');
         if (aegisModeSegmented) {
           aegisModeSegmented.querySelectorAll('button').forEach(btn => {
@@ -223,6 +226,17 @@ document.addEventListener('DOMContentLoaded', () => {
             } else {
               btn.classList.remove('active');
             }
+          });
+        }
+        const badgeActivityVal: BadgeActivityMode = (res.aegisBadgeActivityMode === 'pve' || res.aegisBadgeActivityMode === 'pvp') ? res.aegisBadgeActivityMode : 'follow';
+        const badgeActivityGroup = document.getElementById('aegis-badge-activity-group');
+        if (badgeActivityGroup) {
+          revealOption(badgeActivityGroup, sourceVal !== 'lightgg' && dbModeVal !== 'wishlist' && aegisModeVal === 'both');
+        }
+        const badgeActivitySegmented = document.getElementById('aegis-badge-activity-segmented');
+        if (badgeActivitySegmented) {
+          badgeActivitySegmented.querySelectorAll('button').forEach(btn => {
+            btn.classList.toggle('active', btn.getAttribute('data-value') === badgeActivityVal);
           });
         }
 
@@ -337,7 +351,7 @@ document.addEventListener('DOMContentLoaded', () => {
           });
         });
 
-        updateOptionsPreview(res);
+        updateOptionsPreview({ ...res, aegisMode: (dbModeVal === 'wishlist' || sourceVal === 'lightgg') ? 'pve' : aegisModeVal });
 
         revealOption(document.getElementById('aegis-badge-position-group')!, badgeStyleVal !== 'notch' && badgeStyleVal !== 'footer');
 
@@ -358,6 +372,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Set Aegis Grade Display Mode segmented control (equipped, dual, potential)
         const gradeDisplayVal = res.aegisGradeDisplayMode || 'equipped';
+        document.documentElement.style.setProperty('--aegis-split-footer-height', gradeDisplayVal === 'dual' ? '25px' : '16px');
         const gradeDisplaySegmented = document.getElementById('aegis-grade-display-segmented');
         if (gradeDisplaySegmented) {
           gradeDisplaySegmented.querySelectorAll('button').forEach(btn => {
@@ -490,11 +505,11 @@ document.addEventListener('DOMContentLoaded', () => {
         errorContainer.classList.add('hidden');
 
         if (status === 'loading') {
-          syncStatus.textContent = 'Syncing...';
+          syncStatus.textContent = t('statusSyncing');
           syncStatus.classList.add('status-loading');
           setLoadingState(true);
         } else if (status === 'error') {
-          syncStatus.textContent = 'Failed';
+          syncStatus.textContent = t('statusFailed');
           syncStatus.classList.add('status-error');
           setLoadingState(false);
 
@@ -503,7 +518,7 @@ document.addEventListener('DOMContentLoaded', () => {
             errorContainer.classList.remove('hidden');
           }
         } else {
-          syncStatus.textContent = 'Synced';
+          syncStatus.textContent = t('statusSynced');
           syncStatus.classList.add('status-success');
           setLoadingState(false);
         }
@@ -601,13 +616,6 @@ document.addEventListener('DOMContentLoaded', () => {
               }
               if (activeShoppingDb) {
                 updateObj.aegisShoppingDb = activeShoppingDb;
-              }
-
-              // Automatically switch tooltip width mode to fit-content (auto) in dual mode, and reset to fixed in single mode
-              if (val === 'both') {
-                updateObj.aegisTooltipWidthMode = 'auto';
-              } else {
-                updateObj.aegisTooltipWidthMode = 'fixed';
               }
 
               chrome.storage.local.set(updateObj, () => {
@@ -811,6 +819,19 @@ document.addEventListener('DOMContentLoaded', () => {
     chrome.storage.local.set({ aegisTileGlow: resolveTileGlow(tileGlow.value) }, updateUI);
   });
 
+  const badgeActivitySegmented = document.getElementById('aegis-badge-activity-segmented');
+  if (badgeActivitySegmented) {
+    badgeActivitySegmented.addEventListener('click', (e) => {
+      const target = e.target as HTMLButtonElement;
+      if (target && target.tagName === 'BUTTON') {
+        const val = target.getAttribute('data-value') as BadgeActivityMode | null;
+        if (val) {
+          chrome.storage.local.set({ aegisBadgeActivityMode: val });
+        }
+      }
+    });
+  }
+
   // Handle Badge Style segmented control click
   const badgeStyleSegmented = document.getElementById('aegis-badge-style-segmented');
   if (badgeStyleSegmented) {
@@ -819,9 +840,9 @@ document.addEventListener('DOMContentLoaded', () => {
       if (target && target.tagName === 'BUTTON') {
         const val = target.getAttribute('data-value');
         if (val) {
-          chrome.storage.local.set({ aegisBadgeStyle: val }, () => {
-            updateUI();
-          });
+          // The storage listener refreshes the UI; don't duplicate its read
+          // and preview render for every style click.
+          chrome.storage.local.set({ aegisBadgeStyle: val });
         }
       }
     });
@@ -871,13 +892,7 @@ document.addEventListener('DOMContentLoaded', () => {
         scaleValueText.textContent = `${val}%`;
       }
       document.documentElement.style.setProperty('--aegis-badge-scale', (val / 100).toString());
-    });
-
-    scaleSlider.addEventListener('change', () => {
-      const val = parseInt(scaleSlider.value, 10) || 100;
-      chrome.storage.local.set({ aegisBadgeScale: val }, () => {
-        updateUI();
-      });
+      chrome.storage.local.set({ aegisBadgeScale: val });
     });
   }
 
@@ -951,13 +966,13 @@ document.addEventListener('DOMContentLoaded', () => {
       urlInput.disabled = true;
       syncBtn.querySelector('.spinner')?.classList.remove('hidden');
       const textEl = syncBtn.querySelector('.btn-text');
-      if (textEl) textEl.textContent = 'Syncing...';
+      if (textEl) textEl.textContent = t('statusSyncing');
     } else {
       syncBtn.disabled = false;
       urlInput.disabled = false;
       syncBtn.querySelector('.spinner')?.classList.add('hidden');
       const textEl = syncBtn.querySelector('.btn-text');
-      if (textEl) textEl.textContent = 'Sync Wishlist';
+      if (textEl) textEl.textContent = t('syncWishlistBtn');
     }
   }
 
@@ -984,29 +999,29 @@ document.addEventListener('DOMContentLoaded', () => {
       syncSheetsBtn.disabled = true;
       syncSheetsBtn.querySelector('.spinner')?.classList.remove('hidden');
       const textEl = syncSheetsBtn.querySelector('.btn-text');
-      if (textEl) textEl.textContent = 'Syncing...';
+      if (textEl) textEl.textContent = t('statusSyncing');
 
       if (sheetsSyncStatusRow) sheetsSyncStatusRow.style.display = 'block';
       if (sheetsSyncStatusText) {
-        sheetsSyncStatusText.textContent = '⏳ Syncing spreadsheets...';
+        sheetsSyncStatusText.textContent = t('syncingSpreadsheets');
         sheetsSyncStatusText.style.color = '#ffb300';
       }
 
       chrome.runtime.sendMessage({ action: 'syncSpreadsheets' }, (response) => {
         syncSheetsBtn.disabled = false;
         syncSheetsBtn.querySelector('.spinner')?.classList.add('hidden');
-        if (textEl) textEl.textContent = 'Resync Spreadsheets';
+        if (textEl) textEl.textContent = t('resyncSpreadsheets');
 
         if (response && response.success) {
           if (sheetsSyncStatusText) {
-            sheetsSyncStatusText.textContent = '✅ Spreadsheets synced successfully!';
+            sheetsSyncStatusText.textContent = t('resyncSuccess');
             sheetsSyncStatusText.style.color = '#4caf50';
           }
           updateUI();
         } else {
           if (sheetsSyncStatusText) {
             const errMsg = response?.error || 'Unknown error';
-            sheetsSyncStatusText.textContent = `❌ Sheets sync failed: ${errMsg}`;
+            sheetsSyncStatusText.textContent = t('resyncFailed', { error: errMsg });
             sheetsSyncStatusText.style.color = '#f44336';
           }
         }
@@ -1015,46 +1030,15 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // Version click listener to check for updates
-  const updateCheckStatus = document.getElementById('update-check-status');
-  const versionText = document.getElementById('version-text');
+  const versionText = document.getElementById('version-text') as HTMLButtonElement | null;
   if (versionText) {
-    versionText.addEventListener('click', () => {
-      versionText.style.opacity = '0.5';
-      if (updateCheckStatus) {
-        updateCheckStatus.textContent = 'Checking...';
-        updateCheckStatus.style.color = '#88888d';
-        updateCheckStatus.style.display = 'inline';
-      }
-
-      chrome.runtime.sendMessage({ action: 'checkUpdates' }, (response) => {
-        versionText.style.opacity = '1';
-        if (response && response.success) {
-          if (response.updateAvailable) {
-            if (updateCheckStatus) {
-              updateCheckStatus.textContent = 'Update available!';
-              updateCheckStatus.style.color = '#ffb300';
-              updateCheckStatus.style.display = 'inline';
-            }
-            updateUI();
-          } else {
-            if (updateCheckStatus) {
-              updateCheckStatus.textContent = 'Up to date';
-              updateCheckStatus.style.color = '#4caf50';
-              updateCheckStatus.style.display = 'inline';
-              setTimeout(() => {
-                updateCheckStatus.style.display = 'none';
-              }, 3000);
-            }
-          }
-        } else {
-          if (updateCheckStatus) {
-            updateCheckStatus.textContent = 'Check failed';
-            updateCheckStatus.style.color = '#f44336';
-            updateCheckStatus.style.display = 'inline';
-          }
-        }
+    initVersionPill(versionText, chrome.runtime.getManifest().version, () => new Promise((resolve, reject) => {
+      chrome.runtime.sendMessage({ action: 'checkUpdates' }, response => {
+        const error = chrome.runtime.lastError;
+        if (error) reject(new Error(error.message));
+        else resolve(response);
       });
-    });
+    }), updateUI);
   }
 
   // Initial UI update
@@ -1063,22 +1047,27 @@ document.addEventListener('DOMContentLoaded', () => {
   // Sync button event listener
   syncBtn.addEventListener('click', () => {
     const url = urlInput.value.trim();
+    const syncStatusBox = document.getElementById('sync-status');
+    const syncStatusTextEl = document.getElementById('sync-status-text');
 
     if (!url) {
-      alert('Please enter a valid URL.');
+      if (syncStatusBox) syncStatusBox.classList.remove('hidden');
+      if (syncStatusTextEl) {
+        syncStatusTextEl.textContent = t('invalidWishlistUrl');
+        syncStatusTextEl.style.color = '#f44336';
+      }
+      urlInput.focus();
       return;
     }
 
     setLoadingState(true);
-    syncStatus.textContent = 'Syncing...';
+    syncStatus.textContent = t('statusSyncing');
     syncStatus.className = 'status-value status-loading';
     errorContainer.classList.add('hidden');
 
-    const syncStatusBox = document.getElementById('sync-status');
-    const syncStatusTextEl = document.getElementById('sync-status-text');
     if (syncStatusBox) syncStatusBox.classList.remove('hidden');
     if (syncStatusTextEl) {
-      syncStatusTextEl.textContent = '⏳ Syncing wishlist...';
+      syncStatusTextEl.textContent = t('syncingWishlist');
       syncStatusTextEl.style.color = '#ffb300';
     }
 
@@ -1089,13 +1078,13 @@ document.addEventListener('DOMContentLoaded', () => {
         updateUI();
         if (response && response.success) {
           if (syncStatusTextEl) {
-            syncStatusTextEl.textContent = '✅ Wishlist synced successfully!';
+            syncStatusTextEl.textContent = t('wishlistSyncSuccess');
             syncStatusTextEl.style.color = '#4caf50';
           }
         } else {
           if (syncStatusTextEl) {
             const errMsg = response?.error || 'Unknown error';
-            syncStatusTextEl.textContent = `❌ Wishlist sync failed: ${errMsg}`;
+            syncStatusTextEl.textContent = t('wishlistSyncFailed', { error: errMsg });
             syncStatusTextEl.style.color = '#f44336';
           }
         }
@@ -1121,7 +1110,7 @@ document.addEventListener('DOMContentLoaded', () => {
           const syncStatusTextEl = document.getElementById('sync-status-text');
           if (syncStatusBox) syncStatusBox.classList.remove('hidden');
           if (syncStatusTextEl) {
-            syncStatusTextEl.textContent = `✅ ${t('wishlistCleared') || 'Wishlist cleared and reset to default.'}`;
+            syncStatusTextEl.textContent = t('wishlistCleared');
             syncStatusTextEl.style.color = '#4caf50';
           }
         }
@@ -1137,17 +1126,17 @@ document.addEventListener('DOMContentLoaded', () => {
       lightggSyncBtn.disabled = true;
       lightggSyncBtn.querySelector('.spinner')?.classList.remove('hidden');
       const textEl = lightggSyncBtn.querySelector('.btn-text');
-      if (textEl) textEl.textContent = 'Syncing...';
+      if (textEl) textEl.textContent = t('statusSyncing');
       if (lightggSyncStatusRow) lightggSyncStatusRow.style.display = 'block';
       if (lightggSyncStatusText) {
-        lightggSyncStatusText.textContent = '⏳ Opening Roll Appraiser in background...';
+        lightggSyncStatusText.textContent = t('lightggOpening');
         lightggSyncStatusText.style.color = '#ffb300';
       }
     } else {
       lightggSyncBtn.disabled = false;
       lightggSyncBtn.querySelector('.spinner')?.classList.add('hidden');
       const textEl = lightggSyncBtn.querySelector('.btn-text');
-      if (textEl) textEl.textContent = 'Sync Grades';
+      if (textEl) textEl.textContent = t('syncGradesBtn');
     }
   }
 
@@ -1159,14 +1148,14 @@ document.addEventListener('DOMContentLoaded', () => {
         if (lightggSyncStatusRow) lightggSyncStatusRow.style.display = 'block';
         if (response && response.success) {
           if (lightggSyncStatusText) {
-            lightggSyncStatusText.textContent = `✅ Done! ${(response.count || 0).toLocaleString()} weapons graded.`;
+            lightggSyncStatusText.textContent = t('lightggDone', { count: (response.count || 0).toLocaleString() });
             lightggSyncStatusText.style.color = '#4caf50';
           }
           updateUI();
         } else {
           if (lightggSyncStatusText) {
             const errMsg = (response && response.error) ? response.error : 'Unknown error';
-            lightggSyncStatusText.textContent = `❌ ${errMsg}`;
+            lightggSyncStatusText.textContent = errMsg;
             lightggSyncStatusText.style.color = '#f44336';
           }
         }
@@ -1175,17 +1164,29 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   if (lightggClearBtn) {
+    let clearConfirmTimer: ReturnType<typeof setTimeout> | undefined;
+    const resetClearButton = () => {
+      delete lightggClearBtn.dataset.confirming;
+      lightggClearBtn.textContent = t('clearCacheBtn');
+      clearTimeout(clearConfirmTimer);
+    };
     lightggClearBtn.addEventListener('click', () => {
-      if (confirm('Are you sure you want to clear your cached Light.gg weapon grades?')) {
-        chrome.storage.local.set({ lightggData: {}, lightggLastSync: 0 }, () => {
-          updateUI();
-          if (lightggSyncStatusRow) lightggSyncStatusRow.style.display = 'block';
-          if (lightggSyncStatusText) {
-            lightggSyncStatusText.textContent = '🧹 Cache cleared successfully.';
-            lightggSyncStatusText.style.color = '#4caf50';
-          }
-        });
+      if (lightggClearBtn.dataset.confirming !== '1') {
+        lightggClearBtn.dataset.confirming = '1';
+        lightggClearBtn.textContent = t('confirmClearCache');
+        clearTimeout(clearConfirmTimer);
+        clearConfirmTimer = setTimeout(resetClearButton, 3000);
+        return;
       }
+      resetClearButton();
+      chrome.storage.local.set({ lightggData: {}, lightggLastSync: 0 }, () => {
+        updateUI();
+        if (lightggSyncStatusRow) lightggSyncStatusRow.style.display = 'block';
+        if (lightggSyncStatusText) {
+          lightggSyncStatusText.textContent = t('lightggCacheCleared');
+          lightggSyncStatusText.style.color = '#4caf50';
+        }
+      });
     });
   }
 
@@ -1205,7 +1206,10 @@ document.addEventListener('DOMContentLoaded', () => {
     chrome.storage.local.set({ lastSeenChangelogVersion: currentVersion });
   };
 
-  if (openChangelogBtn) openChangelogBtn.addEventListener('click', showChangelog);
+  if (openChangelogBtn) {
+    openChangelogBtn.title = `View v${chrome.runtime.getManifest().version} Changelog`;
+    openChangelogBtn.addEventListener('click', showChangelog);
+  }
   if (changelogCloseBtn) changelogCloseBtn.addEventListener('click', hideChangelog);
   if (changelogAckBtn) changelogAckBtn.addEventListener('click', hideChangelog);
   if (changelogModal) {

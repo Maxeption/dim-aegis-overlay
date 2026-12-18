@@ -40,9 +40,10 @@ export interface ScoringResult {
 }
 
 export type BadgeColor = 'perk' | 'archetype' | 'gradient';
-export type TileGlow = 'archetype' | 'perk' | 'max';
+export type TileGlow = 'off' | 'archetype' | 'perk' | 'max';
 
 export type AegisMode = 'pve' | 'pvp' | 'both';
+export type BadgeActivityMode = 'follow' | 'pve' | 'pvp';
 
 /**
  * Storage schema for chrome.storage.local
@@ -70,6 +71,7 @@ export interface LocalStorageSchema {
   aegisShoppingDbPvE?: AegisShoppingDatabase;
   aegisShoppingDbPvP?: AegisShoppingDatabase;
   aegisMode?: AegisMode;
+  aegisBadgeActivityMode?: BadgeActivityMode;
   aegisCompactPerksMatrix?: boolean;
   aegisPopupSummaryMode?: 'full' | 'badge' | 'hidden';
   aegisAutoMaxHeight?: boolean;

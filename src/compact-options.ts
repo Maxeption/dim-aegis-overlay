@@ -121,6 +121,8 @@ document.addEventListener('DOMContentLoaded', () => {
   move('Badges', [
     'aegis-two-tier-segmented',
     'aegis-two-tier-options',
+    'aegis-tile-glow',
+    'aegis-badge-activity-group',
     'aegis-badge-style-segmented',
     'aegis-upgrade-style-group',
     'aegis-badge-scale-slider',
@@ -205,7 +207,7 @@ document.addEventListener('DOMContentLoaded', () => {
     badgeMode: 'compactFormat', badgeStyle: 'compactStyle', upgradeIndicatorStyle: 'compactUpgrade',
     activeRankingSource: 'compactSource', spreadsheetMode: 'compactActivity',
     perkEvaluation: 'compactEvaluate', armorSource: 'compactArmor', badgeTextScale: 'compactTextSize',
-    badgeScale: 'compactTextSize', badgeTileSize: 'compactTextSize', badgeSize: 'compactTextSize',
+    badgeScale: 'compactBadgeScale', badgeTileSize: 'compactBadgeScale', badgeSize: 'compactBadgeScale',
     badgeExoticWeapons: 'compactExotic', badgeOtherWeapons: 'compactOther',
     scoringEngine: 'inlineEngine', perksLayout: 'inlineLayout', recPerkOrder: 'inlinePerkOrder',
     hoverCard: 'inlineHover', compactPerksMatrix: 'inlineMatrix', popupSummaryTitle: 'inlineSummary',

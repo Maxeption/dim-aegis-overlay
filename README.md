@@ -2,13 +2,13 @@
 
 # DIM Aegis & PvP Roll Overlay
 
-A powerful **Chrome / Opera / Firefox browser extension** that overlays Aegis PvE, Finnald PvP, and LowCo Armor set bonus rankings directly inside [Destiny Item Manager (DIM)](https://app.destinyitemmanager.com) and [Winnower](https://winnower.garden).
+A **Chrome / Opera / Firefox browser extension** that overlays Aegis PvE, Finnald PvP, and LowCo Armor set bonus rankings directly inside [Destiny Item Manager (DIM)](https://app.destinyitemmanager.com) and [Winnower](https://winnower.garden).
 
-It integrates Aegis's PvE meta spreadsheet, Finnald's PvP spreadsheet, local DIM `.txt` wishlists, LowCo Armor bonuses, and Light.gg's community Roll Appraiser into a unified, seamless HUD overlay.
+It combines Aegis's PvE spreadsheet, Finnald's PvP spreadsheet, local DIM `.txt` wishlists, LowCo Armor set bonuses, and Light.gg's Roll Appraiser inside DIM.
 
 ---
 
-##  Download & Install
+## Download & Install
 
 ### Firefox
 Get it on Firefox Add-ons: **[Download for Firefox](https://addons.mozilla.org/en-US/firefox/addon/dim-aegis-overlay/)**
@@ -18,24 +18,24 @@ Get it on the chrome webstore: **[Download for Chromium-based browsers (Opera/Ch
 
 ---
 
-##  Key Features
+## Key Features
 
 | Feature | Description |
 |---|---|
-|  **Customizable Badge Overlays** | Choose between Standard grading (`S+`, `S`, `A`...) or the **2-Tier Grading** combination (`BS+`, `SA`, `SF`) displaying archetype tier and roll accuracy together. |
-|  **Armor Set Bonuses (2pc / 4pc)** | Direct evaluation of armor set bonuses from LowCo and Aegis spreadsheets (`S/A`, `A/B`) on armor tiles and hover tooltips. |
-|  **PvE & PvP Modes** | Switch seamlessly between Aegis's endgame PvE analysis and Finnald's curated PvP roll rankings. |
-|  **Multi-Language Support (only in WIP)** | Full deep localization for English (`en`), Spanish (`es`), Korean (`ko`), Japanese (`ja`), Simplified Chinese (`zh-CHS`), and Traditional Chinese (`zh-CHT`). |
-|  **Recommended Perks Card** | View matched, selectable, and missing perks on your weapon in real-time. Can be toggled as a side-attached panel or inline inside DIM item sheets. |
-|  **Best in Category Comparison** | Compares weapon archetypes with category superiors (same frame and elemental damage type) to display meta viability. |
-|  **Aegis Database Explorer** | Slide-out search catalog launched via a floating action button (FAB) inside DIM to browse, filter, and inspect all weapon rankings. |
-|  **Vault Search & Filter Shortcuts** | Filter your inventory directly in DIM using `aegis:god`, `aegis:upgrade`, `aegis:p:s+`, `aegis:w:s`, `aegis:a:2p:s`, and more. |
-|  **Winnower Support** | Seamless compatibility with [Winnower.garden](https://winnower.garden) table layouts. |
-|  **Auto-Sync & Offline Cache** | Background updates check and refresh spreadsheet data every 24 hours with zero network latency when browsing items. |
+| **Customizable Badge Overlays** | Choose between Standard grading (`S+`, `S`, `A`...) or **2-Tier Grading** (`BS+`, `SA`, `SF`) showing archetype tier and roll accuracy together. |
+| **Armor Set Bonuses (2pc / 4pc)** | Evaluates armor set bonuses from LowCo and Aegis spreadsheets (`S/A`, `A/B`) on armor tiles and hover tooltips. |
+| **PvE & PvP Modes** | Switch between Aegis's PvE rankings and Finnald's PvP rankings, or display both side by side. |
+| **Multi-Language Support** | Localized for English (`en`), Spanish (`es`), Korean (`ko`), Japanese (`ja`), Simplified Chinese (`zh-CHS`), and Traditional Chinese (`zh-CHT`). |
+| **Recommended Perks Card** | Shows matched, selectable, and missing perks on your weapon as a side-attached panel or inline inside DIM item sheets. |
+| **Best in Category Comparison** | Compares weapon archetypes with category superiors (same frame and elemental damage type) to show meta standing. |
+| **Aegis Database Explorer** | Slide-out catalog launched from the bottom-right button inside DIM to browse, filter, and inspect weapon rankings. |
+| **Vault Search & Filter Shortcuts** | Filter your inventory directly in DIM using `aegis:god`, `aegis:upgrade`, `aegis:p:s+`, `aegis:w:s`, `aegis:a:2p:s`, and load matches into DIM with **Select in DIM** for bulk tagging/locking. |
+| **Winnower Support** | Works on [Winnower.garden](https://winnower.garden) table layouts. |
+| **Auto-Sync & Offline Cache** | Refreshes spreadsheet data every 24 hours in the background for offline evaluation. |
 
 ---
 
-##  How It Works
+## How It Works
 
 ```
   Google Sheets (Aegis / Finnald / LowCo) + GitHub Wishlists + Light.gg
@@ -56,14 +56,14 @@ Get it on the chrome webstore: **[Download for Chromium-based browsers (Opera/Ch
             │
             ▼
         tooltip.ts
-   (renders glassmorphic hover tooltips & recommendation cards)
+   (renders hover tooltips & recommendation cards)
 ```
 
 ---
 
-##  Detailed Features
+## Detailed Features
 
-###  Recommended Perks Card
+### Recommended Perks Card
 Inspect any weapon in DIM to see a dedicated checklist showing exactly which perks are matched, selectable (alternate options rolled), or missing:
 - **Matched Perks** (`Green`): Currently active perks that match the spreadsheet god roll.
 - **Selectable Perks** (`Dashed Blue`): Recommended perks rolled on the weapon but not currently active.
@@ -71,7 +71,7 @@ Inspect any weapon in DIM to see a dedicated checklist showing exactly which per
 
 <img width="307" height="534" alt="Recommended Perks Checklist" src="https://github.com/user-attachments/assets/db9f72ac-a60f-4009-ab32-20b18e395e74" />
 
-###  2-Tier Weapon Grading System
+### 2-Tier Weapon Grading System
 Optionally enable **2-Tier Badge Mode** in your settings to display both the archetype meta viability and the specific roll quality at a glance:
 - **First Letter**: Archetype meta tier on the master list (`S`, `A`, `B`, `C`, `D`, `F`).
 - **Remaining Letters**: Specific roll accuracy grade (`S+`, `S`, `A`, `B`...).
@@ -79,7 +79,7 @@ Optionally enable **2-Tier Badge Mode** in your settings to display both the arc
 
 <img width="203" height="247" alt="2-Tier Badge Demo" src="https://github.com/user-attachments/assets/26f87796-8183-4c45-9461-8b4710365f8f" />
 
-###  Floating Aegis Database Explorer
+### Floating Aegis Database Explorer
 Click the floating action button (FAB) in the bottom-right corner of DIM to open the slide-out catalog:
 - **Filter Controls**: Filter by weapon category, frame archetype, element damage type, and activity drop source.
 - **Vault Highlighting**: Click **"Filter in Vault"** to immediately highlight matching items in your DIM vault.
@@ -89,9 +89,9 @@ Click the floating action button (FAB) in the bottom-right corner of DIM to open
 
 ---
 
-## ⌨️ DIM Vault Search Filter Shortcuts
+## DIM Vault Search Filter Shortcuts
 
-Type these directly into the DIM search bar:
+Type these directly into the DIM search bar (or pick them from the shield menu), then click **Select in DIM** on the filter pill to load matching items into DIM's search bar for bulk tagging and locking:
 
 | Search Filter | Function |
 |---|---|
@@ -106,7 +106,7 @@ Type these directly into the DIM search bar:
 
 ---
 
-##  Building from Source (Developers)
+## Building from Source (Developers)
 
 ```bash
 # Clone the repository

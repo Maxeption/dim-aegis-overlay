@@ -66,7 +66,7 @@ async function fetchAndCacheWishlist(url?: string): Promise<{ success: boolean; 
       enhancedToNormal,
     });
 
-    console.log(`Wishlist sync complete. Parsed ${parsedCount} items from: ${targetUrl}`);
+    console.debug(`Wishlist sync complete. Parsed ${parsedCount} items from: ${targetUrl}`);
     return { success: true, count: parsedCount };
   } catch (err: any) {
     const errMsg = err.message || String(err);
@@ -694,14 +694,20 @@ chrome.alarms.create(SYNC_ALARM_NAME, { periodInMinutes: 24 * 60 });
 
 chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name === SYNC_ALARM_NAME) {
-    console.log('Periodic alarm triggered. Synchronizing wishlist and spreadsheet...');
+    console.debug('Periodic alarm triggered. Synchronizing wishlist and spreadsheet...');
     syncAllData();
   }
 });
 
-// Run sync immediately on installation
-chrome.runtime.onInstalled.addListener(() => {
-  console.log('DIM Aegis Overlay installed. Performing initial data sync...');
+// Run sync immediately on installation / update
+chrome.runtime.onInstalled.addListener((details) => {
+  console.debug('DIM Aegis Overlay installed/updated. Performing data sync...');
+  if (details.reason === 'update') {
+    const currentVersion = chrome.runtime.getManifest().version;
+    if (currentVersion && currentVersion !== details.previousVersion) {
+      chrome.storage.local.set({ aegisPendingUpdateNoticeVersion: currentVersion }).catch(() => {});
+    }
+  }
   syncAllData();
   checkForExtensionUpdates().catch(() => {});
 });
@@ -713,7 +719,7 @@ chrome.runtime.onStartup.addListener(async () => {
   const now = Date.now();
 
   if (!data.wishlistData || !data.aegisSheetDb || !data.lastUpdated || now - data.lastUpdated > dayInMs) {
-    console.log('Cache missing or expired. Performing startup sync...');
+    console.debug('Cache missing or expired. Performing startup sync...');
     syncAllData();
   }
   checkForExtensionUpdates().catch(() => {});
@@ -754,7 +760,7 @@ async function syncLightGGInBackground(): Promise<{ success: boolean; count?: nu
       if (changes.lightggSyncStatus && changes.lightggSyncStatus.newValue === 'done') {
         chrome.storage.local.get('lightggData', (res) => {
           const count = Object.keys(res.lightggData || {}).length;
-          console.log(`[DIM Aegis Overlay] Light.gg background sync complete. ${count} weapons graded.`);
+          console.debug(`[DIM Aegis Overlay] Light.gg background sync complete. ${count} weapons graded.`);
           cleanup(true, count);
         });
       }
@@ -774,7 +780,7 @@ async function syncLightGGInBackground(): Promise<{ success: boolean; count?: nu
         return;
       }
       tabId = tab.id;
-      console.log(`[DIM Aegis Overlay] Opened hidden Light.gg tab (id=${tabId}) for background sync.`);
+      console.debug(`[DIM Aegis Overlay] Opened hidden Light.gg tab (id=${tabId}) for background sync.`);
     });
   });
 }
@@ -785,7 +791,7 @@ async function handleDimLaunched() {
   const dayInMs = 24 * 60 * 60 * 1000;
   const now = Date.now();
   if (!data.lastUpdated || now - data.lastUpdated > dayInMs) {
-    console.log('DIM launched and database cache is expired. Triggering background auto-resync...');
+    console.debug('DIM launched and database cache is expired. Triggering background auto-resync...');
     const res = await syncAllData();
     if (res.success) {
       notifyDimTabsOfUpdate(res.count || 0);
@@ -887,7 +893,7 @@ function isNewerVersion(latest: string, current: string): boolean {
  * Checks GitHub repository for updates and flags storage if a new version is available.
  */
 async function checkForExtensionUpdates() {
-  console.log('DIM Aegis Overlay: Checking for updates on GitHub...');
+  console.debug('DIM Aegis Overlay: Checking for updates on GitHub...');
   const repoUrl = 'https://raw.githubusercontent.com/Maxeption/dim-aegis-overlay/master/package.json';
   try {
     const response = await fetch(repoUrl);
@@ -905,11 +911,11 @@ async function checkForExtensionUpdates() {
           updateAvailableVersion: latestVersion,
           updateBannerDismissed: false
         });
-        console.log(`DIM Aegis Overlay: New version v${latestVersion} available!`);
+        console.debug(`DIM Aegis Overlay: New version v${latestVersion} available!`);
       }
     } else {
       await chrome.storage.local.remove(['updateAvailableVersion', 'updateBannerDismissed']);
-      console.log('DIM Aegis Overlay: Extension is up to date.');
+      console.debug('DIM Aegis Overlay: Extension is up to date.');
     }
   } catch (err) {
     console.error('DIM Aegis Overlay: Failed to check for extension updates:', err);
