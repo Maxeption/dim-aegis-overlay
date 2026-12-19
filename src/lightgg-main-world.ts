@@ -90,7 +90,7 @@ function extractGradesFromJson(data: any): Record<string, string> | null {
  */
 function dispatchGrades(grades: Record<string, string>, source: string) {
   if (Object.keys(grades).length === 0) return;
-  console.log(`[DIM Aegis Overlay LGG-MAIN] Intercepted ${Object.keys(grades).length} grades from ${source}`);
+  console.debug(`[DIM Aegis Overlay LGG-MAIN] Intercepted ${Object.keys(grades).length} grades from ${source}`);
   document.dispatchEvent(
     new CustomEvent('__aegis_lgg_grades__', {
       detail: { grades, source },

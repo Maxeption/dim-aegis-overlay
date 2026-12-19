@@ -11,13 +11,11 @@
   <div class="popup-container">
     <header class="popup-header">
       <div class="logo-wrapper">
-        <svg class="shield-logo" viewBox="0 0 24 24" width="24" height="24">
-          <path fill="currentColor" d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-        </svg>
+        <img src="Pouka_Logo_64.png" class="shield-logo" width="22" height="22" alt="DIM Aegis Overlay" style="object-fit: contain;" />
         <h1>DIM Aegis Overlay</h1>
       </div>
       <div class="header-actions">
-        <a href="https://ko-fi.com/dilligafm8" target="_blank" class="kofi-link-btn" title="Support on Ko-fi">
+        <a href="https://ko-fi.com/dilligafm8" target="_blank" class="kofi-link-btn" data-i18n-title="supportOnKofi" title="Support on Ko-fi">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
             <path d="M18 8h1a4 4 0 0 1 0 8h-1"></path>
             <path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"></path>
@@ -31,7 +29,7 @@
             <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path>
           </svg>
         </a>
-        <button type="button" id="open-changelog-btn" class="github-link-btn" title="View v1.9.5 Changelog" style="background: rgba(255, 255, 255, 0.05); border-color: rgba(255, 255, 255, 0.15); color: #d8dee9;">
+        <button type="button" id="open-changelog-btn" class="github-link-btn" title="View Changelog" style="background: rgba(255, 255, 255, 0.05); border-color: rgba(255, 255, 255, 0.15); color: #d8dee9;">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
             <polyline points="14 2 14 8 20 8"></polyline>
@@ -148,9 +146,11 @@
             </div>
           </div>
         </div>
-        <div style="display: flex; align-items: center; gap: 6px;">
-          <span id="update-check-status" style="font-size: 9px; font-weight: 600; text-transform: uppercase;"></span>
-          <span class="version" id="version-text" title="Click to check for updates">v1.9.5</span>
+        <div class="version-slot">
+          <span class="version-anchor" aria-hidden="true">v1.9.6</span>
+          <button type="button" class="version" id="version-text" data-state="idle" data-i18n-title="versionCheckHint" title="Click to check for updates">
+            <span class="version-label" aria-live="polite" aria-atomic="true">v1.9.6</span>
+          </button>
         </div>
       </div>
     </header>
@@ -158,7 +158,7 @@
     <main class="popup-main">
       <div id="extension-update-banner" class="update-banner hidden">
         <div class="update-banner-content">
-          <span>Update available: Version <strong id="new-version-text">v1.9.5</strong> is ready on GitHub.</span>
+          <span>Update available: Version <strong id="new-version-text">v1.9.6</strong> is ready on GitHub.</span>
           <button id="update-banner-dismiss" type="button" class="dismiss-btn">&times;</button>
         </div>
       </div>
@@ -182,7 +182,7 @@
             <div class="aegis-combobox-menu popup-dropdown-menu hidden" id="aegis-language-menu" style="width: 100%;">
               <div class="aegis-combobox-options" id="aegis-language-options">
                 <div class="aegis-combobox-option" data-value="auto">
-                  <span>🌐 Auto (DIM / Browser)</span>
+                  <span>Auto (DIM / Browser)</span>
                 </div>
                 <div class="aegis-combobox-option" data-value="en">
                   <span>🇺🇸 English</span>
@@ -245,7 +245,15 @@
               <button type="button" data-value="gradient" aria-pressed="false" data-i18n="badgeColorGradient">Gradient (Both)</button>
             </div>
           </div>
-          <div class="input-group"><label for="aegis-tile-glow" data-i18n="tileGlow">Tile Glow</label><select id="aegis-tile-glow"><option value="archetype" data-i18n="tileGlowArchetype">S-tier archetypes (default)</option><option value="perk" data-i18n="tileGlowPerk">S+ perks (god rolls)</option><option value="max" data-i18n="tileGlowMax">SS+ only</option></select></div>
+        </div>
+        <div class="input-group"><label for="aegis-tile-glow" data-i18n="tileGlow">Tile Glow</label><select id="aegis-tile-glow"><option value="off" data-i18n="inlineOff">Off</option><option value="archetype" data-i18n="tileGlowArchetype">S-tier archetypes (default)</option><option value="perk" data-i18n="tileGlowPerk">S+ perks (god rolls)</option><option value="max" data-i18n="tileGlowMax">SS+ only</option></select></div>
+        <div class="input-group input-group-compact" id="aegis-badge-activity-group" hidden>
+          <label data-i18n="badgeActivityMode">Badge Activity</label>
+          <div class="segmented-control" id="aegis-badge-activity-segmented">
+            <button type="button" data-value="follow" class="active" data-i18n="badgeActivityFollow">Both</button>
+            <button type="button" data-value="pve" data-i18n="inlinePve">PvE</button>
+            <button type="button" data-value="pvp" data-i18n="inlinePvp">PvP</button>
+          </div>
         </div>
         <div class="input-group">
           <label data-i18n="perkEvaluation">Perk Evaluation Basis</label>
@@ -354,14 +362,14 @@
         </div>
         <div class="input-group">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-            <label data-i18n="badgeTextScale">Badge Text Size</label>
+            <label data-i18n="badgeTextScale">Text Size</label>
             <span id="badge-scale-value" style="font-size: 11px; font-weight: 700; color: #ffd700;">100%</span>
           </div>
           <input type="range" id="aegis-badge-scale-slider" min="70" max="130" step="5" value="100" style="width: 100%; accent-color: #ffd700; cursor: pointer; height: 6px;" />
         </div>
         <div class="input-group">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-            <label data-i18n="badgeSize">Badge Size</label>
+            <label data-i18n="badgeSize">Badge Scale</label>
             <span id="badge-size-value">100%</span>
           </div>
           <input type="range" id="aegis-badge-size-slider" min="70" max="150" step="5" value="100" />
@@ -492,20 +500,22 @@
     </main>
 
     <footer class="popup-footer">
-      <div class="footer-links" style="margin-top: 8px; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 12px; font-size: 10px;">
-        <a href="https://docs.google.com/spreadsheets/d/1JM-0SlxVDAi-C6rGVlLxa-J1WGewEeL8Qvq4htWZHhY/" target="_blank" style="color: #88c0d0; text-decoration: none; font-weight: 600;">Aegis Sheet</a>
-        <span style="color: rgba(255,255,255,0.2);">|</span>
-        <a href="https://docs.google.com/spreadsheets/d/1TVgtTRWNGEPi6OMlTLxXFSKUTi_ycwykhwuw8EW_jJ0/" target="_blank" style="color: #88c0d0; text-decoration: none; font-weight: 600;">Finnald PvP Sheet</a>
-        <span style="color: rgba(255,255,255,0.2);">|</span>
-        <a href="https://docs.google.com/spreadsheets/d/14LnzOhmeXzKaSV3OR35pQJkclg6vLC4YmKtlKTctY3o/htmlview" target="_blank" style="color: #88c0d0; text-decoration: none; font-weight: 600;">LowCo Armor Sheet</a>
-        <span style="color: rgba(255,255,255,0.2);">|</span>
-        <a href="https://ko-fi.com/dilligafm8" target="_blank" style="color: #ffd700; text-decoration: none; font-weight: 700; display: inline-flex; align-items: center; gap: 3px;">
-          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: middle;">
-            <path d="M18 8h1a4 4 0 0 1 0 8h-1"></path>
-            <path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"></path>
-          </svg>
-          Support on Ko-fi
-        </a>
+      <a href="https://ko-fi.com/dilligafm8" target="_blank" rel="noopener noreferrer" class="popup-kofi-btn">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M18 8h1a4 4 0 0 1 0 8h-1"></path>
+          <path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"></path>
+          <line x1="6" y1="1" x2="6" y2="4"></line>
+          <line x1="10" y1="1" x2="10" y2="4"></line>
+          <line x1="14" y1="1" x2="14" y2="4"></line>
+        </svg>
+        <span data-i18n="supportOnKofi">Support on Ko-fi</span>
+      </a>
+      <div class="footer-links">
+        <a href="https://docs.google.com/spreadsheets/d/1JM-0SlxVDAi-C6rGVlLxa-J1WGewEeL8Qvq4htWZHhY/" target="_blank">Aegis Sheet</a>
+        <span class="footer-divider">|</span>
+        <a href="https://docs.google.com/spreadsheets/d/1TVgtTRWNGEPi6OMlTLxXFSKUTi_ycwykhwuw8EW_jJ0/" target="_blank">Finnald PvP Sheet</a>
+        <span class="footer-divider">|</span>
+        <a href="https://docs.google.com/spreadsheets/d/14LnzOhmeXzKaSV3OR35pQJkclg6vLC4YmKtlKTctY3o/htmlview" target="_blank">LowCo Armor Sheet</a>
       </div>
     </footer>
   </div>
@@ -516,64 +526,74 @@
     <div class="changelog-modal-card">
       <div class="changelog-modal-header">
         <div class="changelog-badge-row">
-          <span class="changelog-version-tag">v1.9.5</span>
+          <span class="changelog-version-tag">v1.9.6</span>
           <span class="changelog-date-tag">Changelog</span>
         </div>
-        <h2 class="changelog-title">v1.9.5 Release Notes</h2>
+        <h2 class="changelog-title">v1.9.6 Release Notes</h2>
         <button type="button" id="changelog-close-btn" class="changelog-close-x">&times;</button>
       </div>
 
       <div class="changelog-modal-body">
-        
+
         <div class="changelog-feature-card">
           <div class="changelog-feature-header">
-            <span class="changelog-feature-name">Redesigned Options Menu & Custom Grade Colors</span>
+            <span class="changelog-feature-name">Bulk Tag &amp; Lock for aegis: Search Filters</span>
           </div>
           <p class="changelog-feature-desc">
-            Sleek tabbed layout with live preview cards, custom grading threshold rules, and hex color pickers for every grade tier with custom gradient support.
+            Added live match counts and a Select in DIM button on aegis: filter pills to convert matching items into DIM id: queries for bulk tagging, locking, or moving.
           </p>
         </div>
 
         <div class="changelog-feature-card">
           <div class="changelog-feature-header">
-            <span class="changelog-feature-name">Bottom Strip Badge Style & S-Tier Frames</span>
+            <span class="changelog-feature-name">Separate Tile Badge Activity in Both Mode</span>
           </div>
           <p class="changelog-feature-desc">
-            Clean horizontal footer badge running along the bottom of item tiles without covering weapon icons, plus external S-tier gold frame alignment.
+            Added a Badge Activity setting (Both, PvE, or PvP) when Both mode is active so you can show single-activity tile badges while keeping dual tooltips and details panels.
           </p>
         </div>
 
         <div class="changelog-feature-card">
           <div class="changelog-feature-header">
-            <span class="changelog-feature-name">Custom Upgrade Indicators (Circle, Triangle, Chevron)</span>
+            <span class="changelog-feature-name">Flattened Tooltips, Details Panels &amp; Welcome Modal</span>
           </div>
           <p class="changelog-feature-desc">
-            Choose between Classic Circle, Triangle (▲), or Chevron (❯) icons to spot rolls with higher potential perks in your vault at a glance.
+            Removed nested inner card boxes across single/dual hover tooltips, side panels, armor cards, and exotic viability bars; aligned section order and tier badges; and rebuilt the Welcome modal with tabs and the Pouka logo.
           </p>
         </div>
 
         <div class="changelog-feature-card">
           <div class="changelog-feature-header">
-            <span class="changelog-feature-name">DIM Armory Recommendations Toggle</span>
+            <span class="changelog-feature-name">Tile Glow, Bottom Strip &amp; Options Polish</span>
           </div>
           <p class="changelog-feature-desc">
-            Added an on/off switch in settings to enable or disable the Aegis recommendation card inside DIM's Armory view.
+            Added an Off option for Tile Glow and unlocked it in Standard mode, fixed Perk Card width resets, split Text Size vs. Badge Scale sliders with live drag updates, and added an inline update-check version pill.
           </p>
         </div>
 
         <div class="changelog-feature-card">
           <div class="changelog-feature-header">
-            <span class="changelog-feature-name">Major Vault Performance & 60 FPS Scrolling</span>
+            <span class="changelog-feature-name">DIM Beta, Escape, &amp; Localization Fixes</span>
           </div>
           <p class="changelog-feature-desc">
-            Optimized queue slicing, deferred badge dimming during height animations, batched opacity updates, and fixed evaluation caching mutations.
+            Fixed legendary armor compare stacking in DIM Beta (#47), Escape closing the Database Explorer (#43), Korean localized hover names (#41), and stopped closed Explorer drawers from re-rendering in the background.
           </p>
         </div>
 
       </div>
 
       <div class="changelog-modal-footer">
-        <button type="button" id="changelog-ack-btn" class="btn btn-secondary changelog-btn" style="width: 100%;">Dismiss</button>
+        <a href="https://ko-fi.com/dilligafm8" target="_blank" rel="noopener noreferrer" class="btn changelog-kofi-btn">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 8h1a4 4 0 0 1 0 8h-1"></path>
+            <path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"></path>
+            <line x1="6" y1="1" x2="6" y2="4"></line>
+            <line x1="10" y1="1" x2="10" y2="4"></line>
+            <line x1="14" y1="1" x2="14" y2="4"></line>
+          </svg>
+          <span data-i18n="supportOnKofi">Support on Ko-fi</span>
+        </a>
+        <button type="button" id="changelog-ack-btn" class="btn btn-secondary changelog-btn">Dismiss</button>
       </div>
     </div>
   </div>

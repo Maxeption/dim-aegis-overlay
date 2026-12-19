@@ -218,7 +218,7 @@ function renderSheetWeaponSection(
       <span class="aegis-tooltip-sheet-badge ${tierClass}">${t('weaponTier', { tier: sheetWeapon.tier })}</span>
       ${rankText ? `<span class="aegis-meta-dot">•</span><span class="aegis-tooltip-sheet-rank">${rankText}</span>` : ''}
       ${categoryMetaText ? `<span class="aegis-meta-dot">•</span>${categoryMetaText}` : ''}
-      ${sheetWeapon.source ? `<span class="aegis-meta-dot">•</span><span class="aegis-tooltip-source-inline">${t('source')}: <strong style="color: #ffd700;">${getLocalizedSource(sheetWeapon)}</strong></span>` : ''}
+      ${sheetWeapon.source ? `<span class="aegis-tooltip-source-inline">${t('source')}: <strong style="color: #ffd700;">${getLocalizedSource(sheetWeapon)}</strong></span>` : ''}
     </div>
   `;
 
@@ -318,19 +318,17 @@ function renderSheetWeaponSection(
     const badges = recMWs.map(mw => {
       const isMatch = masterworkMatches([mw], eqMW);
       const icon = isMatch ? '✓' : '☆';
-      const matchStyle = isMatch
-        ? 'display: inline-block !important; background: linear-gradient(135deg, rgba(255, 215, 0, 0.38), rgba(255, 140, 0, 0.28)) !important; border: 1.5px solid #ffd700 !important; color: #ffffff !important; text-shadow: 0 0 6px rgba(255, 215, 0, 0.8) !important; box-shadow: 0 0 10px rgba(255, 191, 0, 0.65) !important;'
-        : 'display: inline-block !important; background: rgba(255, 191, 0, 0.05) !important; border: 1px dashed rgba(255, 191, 0, 0.4) !important; color: rgba(235, 203, 139, 0.65) !important; box-shadow: none !important;';
+      const stateClass = isMatch ? 'aegis-mw-matched' : 'aegis-mw-missing';
       const title = isMatch
         ? t('mwEquipped')
         : t('mwNotEquipped');
-      return `<span class="aegis-mw-badge" style="${matchStyle}" title="${title}">${icon} ${renderLocalizedName('stat', mw)}</span>`;
+      return `<span class="aegis-mw-badge ${stateClass}" title="${title}">${icon} ${renderLocalizedName('stat', mw)}</span>`;
     }).join('');
 
     recMwBlock = `
-      <div style="margin-top: 6px; background: rgba(0, 0, 0, 0.25); border-left: 3px solid #ebcb8b; border-radius: 0 6px 6px 0; padding: 5px 8px; display: flex; align-items: center; justify-content: space-between;">
-        <span style="font-size: 9.5px; font-weight: 700; color: #ebcb8b; text-transform: uppercase; letter-spacing: 0.4px;">${t('recMasterwork')}</span>
-        <span style="display: flex !important; flex-wrap: wrap !important; gap: 4px !important;">${badges}</span>
+      <div class="aegis-mw-row">
+        <span class="aegis-mw-row-label">${t('masterwork')}</span>
+        <span class="aegis-mw-row-badges">${badges}</span>
       </div>
     `;
   }
@@ -343,9 +341,9 @@ function renderSheetWeaponSection(
     let analysisBlock = '';
     if (sheetWeapon.notes) {
       analysisBlock = `
-        <div style="margin-top: 6px; background: rgba(0, 0, 0, 0.25); border-left: 3px solid #ebcb8b; border-radius: 0 6px 6px 0; padding: 5px 8px;">
-          <div style="font-size: 9.5px; font-weight: 700; color: #ebcb8b; text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 2px;">${t('strategicAnalysis')}</div>
-          <div style="font-size: 11px; line-height: 1.5; color: #d8dee9;">${formatFormattedNotes(sheetWeapon.notes)}</div>
+        <div class="aegis-flat-section">
+          <div class="aegis-flat-section-title aegis-title-gold">${t('strategicAnalysis')}</div>
+          <div class="aegis-flat-section-body">${formatFormattedNotes(sheetWeapon.notes)}</div>
         </div>
       `;
     }
@@ -353,16 +351,17 @@ function renderSheetWeaponSection(
     let mechanicsBlock = '';
     if (sheetWeapon.description) {
       mechanicsBlock = `
-        <div style="margin-top: 6px; background: rgba(0, 0, 0, 0.25); border-left: 3px solid #88c0d0; border-radius: 0 6px 6px 0; padding: 6px 9px;">
-          <div style="font-size: 9.5px; font-weight: 700; color: #88c0d0; text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 2px;">${t('exoticMechanics')}</div>
-          <div style="font-size: 11px; line-height: 1.55; color: #d8dee9;">${formatFormattedNotes(sheetWeapon.description)}</div>
+        <div class="aegis-flat-section">
+          <div class="aegis-flat-section-title aegis-title-cyan">${t('exoticMechanics')}</div>
+          <div class="aegis-flat-section-body">${formatFormattedNotes(sheetWeapon.description)}</div>
         </div>
       `;
     }
 
+    const showOuterSectionTitle = !perkBreakdownBlock && !analysisBlock && !mechanicsBlock;
     sheetBodyHtml = `
       <div class="aegis-tooltip-section aegis-meta-section">
-        <div class="aegis-tooltip-section-title">${sectionTitle}</div>
+        ${showOuterSectionTitle ? `<div class="aegis-tooltip-section-title">${sectionTitle}</div>` : ''}
         ${perkBreakdownBlock}
         ${recMwBlock}
         ${viabilityHtml}
@@ -485,7 +484,6 @@ export function showTooltip(
 
     const html = `
       <div class="aegis-tooltip-header">
-        ${shoppingBannerHtml}
         <div class="aegis-tooltip-title-row" style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
           <div style="display: flex; align-items: center; gap: 6px;">
             <span class="aegis-tooltip-weapon-name" style="color: #88c0d0;">${renderLocalizedName('weapon', weaponName)}</span>
@@ -496,22 +494,23 @@ export function showTooltip(
           <span class="aegis-tooltip-sheet-badge aegis-tier-source" style="background: linear-gradient(135deg, #1abc9c, #16a085) !important;">${sheetArmor.sourceType}</span>
           <span class="aegis-tooltip-sheet-rank">Source: ${sheetArmor.source}</span>
         </div>
-        <div style="background: rgba(0, 0, 0, 0.25); border-left: 3px solid #1abc9c; border-radius: 0 6px 6px 0; padding: 7px 10px; margin-top: 8px;">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-            <span style="font-size: 11px; font-weight: 700; color: #fff;">${t('piece2')}: <strong style="color: #1abc9c;">${sheetArmor.piece2Name}</strong></span>
+        ${shoppingBannerHtml}
+        <div class="aegis-armor-bonus-block">
+          <div class="aegis-armor-bonus-header">
+            <span class="aegis-armor-bonus-title">${t('piece2')}: <strong class="aegis-armor-bonus-name-2p">${sheetArmor.piece2Name}</strong></span>
             <span class="aegis-popup-grade-badge ${piece2Class}" style="flex-shrink: 0; padding: 2px 6px; border-radius: 4px; font-weight: 800; font-size: 10px; color: #fff; line-height: 1.2;">${sheetArmor.piece2Rating}</span>
           </div>
-          <div class="aegis-tooltip-notes-text" style="margin: 0; line-height: 1.45; font-size: 11px; color: #d8dee9;">${formatFormattedNotes(sheetArmor.piece2Desc)}</div>
-          ${sheetArmor.piece2Numbers ? `<div class="aegis-armor-bonus-numbers" style="margin-top: 5px; font-size: 10.5px; color: #88c0d0; background: rgba(136, 192, 208, 0.08); padding: 5px 8px; border-radius: 4px; line-height: 1.45; border: 1px solid rgba(136, 192, 208, 0.15);"><strong style="color: #88c0d0; text-transform: uppercase; font-size: 9px; letter-spacing: 0.3px; display: block; margin-bottom: 2px;">${t('inDepthStats')}:</strong> ${formatFormattedNotes(sheetArmor.piece2Numbers)}</div>` : ''}
+          <div class="aegis-tooltip-notes-text aegis-armor-bonus-desc">${formatFormattedNotes(sheetArmor.piece2Desc)}</div>
+          ${sheetArmor.piece2Numbers ? `<div class="aegis-armor-stats-note"><strong class="aegis-armor-stats-label">${t('inDepthStats')}:</strong> ${formatFormattedNotes(sheetArmor.piece2Numbers)}</div>` : ''}
         </div>
 
-        <div style="background: rgba(0, 0, 0, 0.25); border-left: 3px solid #b48ead; border-radius: 0 6px 6px 0; padding: 7px 10px; margin-top: 8px;">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-            <span style="font-size: 11px; font-weight: 700; color: #fff;">${t('piece4')}: <strong style="color: #b48ead;">${sheetArmor.piece4Name}</strong></span>
+        <div class="aegis-armor-bonus-block">
+          <div class="aegis-armor-bonus-header">
+            <span class="aegis-armor-bonus-title">${t('piece4')}: <strong class="aegis-armor-bonus-name-4p">${sheetArmor.piece4Name}</strong></span>
             <span class="aegis-popup-grade-badge ${piece4Class}" style="flex-shrink: 0; padding: 2px 6px; border-radius: 4px; font-weight: 800; font-size: 10px; color: #fff; line-height: 1.2;">${sheetArmor.piece4Rating}</span>
           </div>
-          <div class="aegis-tooltip-notes-text" style="margin: 0; line-height: 1.45; font-size: 11px; color: #d8dee9;">${formatFormattedNotes(sheetArmor.piece4Desc)}</div>
-          ${sheetArmor.piece4Numbers ? `<div class="aegis-armor-bonus-numbers" style="margin-top: 5px; font-size: 10.5px; color: #88c0d0; background: rgba(136, 192, 208, 0.08); padding: 5px 8px; border-radius: 4px; line-height: 1.45; border: 1px solid rgba(136, 192, 208, 0.15);"><strong style="color: #88c0d0; text-transform: uppercase; font-size: 9px; letter-spacing: 0.3px; display: block; margin-bottom: 2px;">${t('inDepthStats')}:</strong> ${formatFormattedNotes(sheetArmor.piece4Numbers)}</div>` : ''}
+          <div class="aegis-tooltip-notes-text aegis-armor-bonus-desc">${formatFormattedNotes(sheetArmor.piece4Desc)}</div>
+          ${sheetArmor.piece4Numbers ? `<div class="aegis-armor-stats-note"><strong class="aegis-armor-stats-label">${t('inDepthStats')}:</strong> ${formatFormattedNotes(sheetArmor.piece4Numbers)}</div>` : ''}
         </div>
       </div>
     `;
@@ -750,10 +749,9 @@ export function showTooltip(
     gradeBadgeHtml = `<span class="aegis-tooltip-grade ${gradeClass}">${result.grade}</span>`;
   }
 
-  // Assemble premium HTML content
+  // Assemble tooltip HTML content
   let html = `
     <div class="aegis-tooltip-header">
-      ${shoppingBannerHtml}
       <div class="aegis-tooltip-title-row" style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
         <div style="display: flex; align-items: center; gap: 5px; flex-wrap: wrap;">
           <span class="aegis-tooltip-weapon-name">${renderLocalizedName('weapon', weaponName)}</span>
@@ -819,6 +817,7 @@ export function showTooltip(
     </div>
     
     <div class="aegis-tooltip-body">
+      ${shoppingBannerHtml}
       ${perfectBannerHtml}
       ${upgradeBannerHtml}
       ${sheetBodyHtml}
@@ -1091,8 +1090,8 @@ export function highlightKeyTerms(text: string): string {
 
 function formatViabilityBadge(rawSymbol: string): { label: string; color: string } {
   const sym = (rawSymbol || '').trim();
-  if (sym.includes('✔')) {
-    return { label: '✔ Optimal', color: '#10b981' };
+  if (sym.includes('✔') || sym.includes('✓')) {
+    return { label: '✓ Optimal', color: '#10b981' };
   }
   if (sym.includes('▲')) {
     return { label: '▲ Viable', color: '#38bdf8' };
@@ -1100,8 +1099,8 @@ function formatViabilityBadge(rawSymbol: string): { label: string; color: string
   if (sym.includes('!')) {
     return { label: '! Situational', color: '#fbbf24' };
   }
-  if (sym.includes('✖') || sym.includes('x') || sym.includes('X')) {
-    return { label: '✖ Wasted', color: '#f87171' };
+  if (sym.includes('✖') || sym.includes('×') || sym.includes('x') || sym.includes('X')) {
+    return { label: '× Wasted', color: '#f87171' };
   }
   return { label: sym || '—', color: '#94a3b8' };
 }
@@ -1128,15 +1127,15 @@ export function renderViabilityMatrix(viability: NonNullable<AegisSheetWeapon['e
   const itemsHtml = validActivities.map((act) => {
     const badge = formatViabilityBadge(act.symbol!);
     return `
-      <div style="display: flex; align-items: center; gap: 3px; font-family: sans-serif; font-size: 10px;">
-        <span style="color: #94a3b8; font-weight: 600; text-transform: uppercase; font-size: 9px; letter-spacing: 0.2px;">${act.name}:</span>
+      <div class="aegis-viability-item">
+        <span class="aegis-viability-name">${act.name}:</span>
         <span style="font-weight: 800; color: ${badge.color};">${badge.label}</span>
       </div>
     `;
-  }).join('<span style="color: rgba(255, 255, 255, 0.15); font-size: 10px;">|</span>');
+  }).join('<span class="aegis-viability-sep">|</span>');
 
   return `
-    <div class="aegis-unified-viability-bar" style="display: flex; align-items: center; justify-content: space-between; background: rgba(0, 0, 0, 0.25); padding: 5px 8px; border-radius: 5px; border: 1px solid rgba(255, 255, 255, 0.08); margin-top: 5px; flex-wrap: wrap; gap: 4px;">
+    <div class="aegis-viability-bar">
       ${itemsHtml}
     </div>
   `;

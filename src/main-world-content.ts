@@ -1239,7 +1239,7 @@ async function initManifestDatabase() {
           return true;
         }
 
-        // Case B: Unified key-value store containing everything
+        // Case B: Combined key-value store containing everything
         const keyvalStore = storeNames.find(s => s === 'keyval' || s === 'keyval-store');
         if (keyvalStore) {
           sendDiagnosticLog(`Checking keyval store "${keyvalStore}" for manifest keys...`);
@@ -1481,7 +1481,7 @@ function initRegistryEl() {
 
 // Attach window exporter function for 1-click manifest extraction
 (window as any).aegisExportManifest = async function() {
-  console.log('🚀 [DIM Aegis Overlay] Starting full Bungie manifest export from DIM...');
+  console.debug('[DIM Aegis Overlay] Starting full Bungie manifest export from DIM...');
   try {
     const dbs = await indexedDB.databases();
     let targetDbName = manifestDbName;
@@ -1494,7 +1494,7 @@ function initRegistryEl() {
       }
     }
     if (!targetDbName) {
-      console.error('❌ Could not find DIM manifest database in IndexedDB.');
+      console.error('Could not find DIM manifest database in IndexedDB.');
       return;
     }
 
@@ -1504,7 +1504,7 @@ function initRegistryEl() {
       req.onerror = () => resolve(null);
     });
     if (!db) {
-      console.error('❌ Failed to open IndexedDB:', targetDbName);
+      console.error('Failed to open IndexedDB:', targetDbName);
       return;
     }
 
@@ -1549,7 +1549,7 @@ function initRegistryEl() {
     }
     db.close();
 
-    console.log(`✓ Loaded ${Object.keys(itemsTable).length} item definitions and ${Object.keys(plugSetsTable).length} plug set definitions.`);
+    console.debug(`Loaded ${Object.keys(itemsTable).length} item definitions and ${Object.keys(plugSetsTable).length} plug set definitions.`);
 
     const DAMAGE_TYPE_NAMES: Record<number, string> = {
       1: 'Kinetic',
@@ -1774,7 +1774,7 @@ function initRegistryEl() {
 
     weapons.sort((a, b) => a.name.localeCompare(b.name));
 
-    console.log(`✅ [DIM Aegis Overlay] Extracted ${weapons.length} weapons with complete perk matrices! Downloading JSON...`);
+    console.debug(`[DIM Aegis Overlay] Extracted ${weapons.length} weapons with complete perk matrices! Downloading JSON...`);
     const blob = new Blob([JSON.stringify(weapons, null, 2)], { type: 'application/json' });
     const blobUrl = URL.createObjectURL(blob);
     const downloadLink = document.createElement('a');
@@ -1784,9 +1784,9 @@ function initRegistryEl() {
     downloadLink.click();
     document.body.removeChild(downloadLink);
     URL.revokeObjectURL(blobUrl);
-    console.log('🎉 Download completed! Replace data/manifest-weapons.json with the downloaded file.');
+    console.debug('Download completed! Replace data/manifest-weapons.json with the downloaded file.');
   } catch (err) {
-    console.error('❌ Manifest export failed:', err);
+    console.error('Manifest export failed:', err);
   }
 };
 

@@ -1,16 +1,18 @@
 import { computeGrade, defaultGradeSettings, normalizeGradeSettings, evaluateCustomRoll, gradeValue as getGradeValue, Slots } from './grading';
 import { setGradeColors, setBadgeColor, resolveBadgeColor, setTileGlow, resolveTileGlow, applyGradeColors, applyGradeGlow, displayGrade, rollGradeDisplay } from './grade-colors';
 import { createItemQueue } from './item-queue';
+import { resolveActivityMode } from './activity-mode';
 import { scoreWeapon } from './scorer';
-import { WishlistDatabase, ScoringResult, AegisSheetDatabase, AegisSheetWeapon, TooltipPerk, AegisArmorSet, SheetPerksGroup, AegisShoppingDatabase, AegisShoppingItem, DualSheetInfo, ManifestWeapon, AegisChaseItem, WeaponEvaluationPayload } from './types';
+import { WishlistDatabase, ScoringResult, AegisSheetDatabase, AegisSheetWeapon, TooltipPerk, AegisArmorSet, SheetPerksGroup, AegisShoppingDatabase, AegisShoppingItem, DualSheetInfo, ManifestWeapon, AegisChaseItem, WeaponEvaluationPayload, BadgeActivityMode } from './types';
 import { showTooltip, hideTooltip, extractRecommendedMasterwork, getRecommendedMasterworks, renderViabilityMatrix, formatFormattedNotes, renderShoppingBannerHtml } from './tooltip';
 import { masterworkMatches } from './masterwork';
 import { initLanguage, t, getCurrentLanguage, getLocalizedElement, getLocalizedFrame, getLocalizedCategory, getLocalizedArchetypeLabel, getLocalizedRole } from './i18n';
 import { updateLocalizedRegistries, resetRequestedNames, getLocalizedPerkName, getLocalizedWeaponName, getLocalizedStatName, getPerkIcon, getPerkHashFromEnglish, getEnglishWeaponNameFromHash, getEnglishPerkNameFromHash } from './hash-translator';
 import { applyEvaluationLocale, EvaluationLocaleBundle, getOriginalEvaluationText, getLocalizedSource, getLocalizedSourceText } from './evaluation-i18n';
 import { renderLocalizedName, refreshLocalizedNames } from './localized-display';
-import { outermostElements, safeSetInnerHTML, withoutTileReorders } from './dom-utils';
+import { dimmingClassesChanged, outermostElements, safeSetInnerHTML, withoutTileReorders } from './dom-utils';
 import { applyBadgePresentation, badgeCategory, normalizeBadgeSize, normalizeBadgeVisibility } from './badge-presentation';
+import { releaseFooterSize, updateFooterSize } from './footer-sizing';
 import { measurePerkCardWidth } from './card-width';
 
 /** Strongly typed, GC-safe storage for weapon/armor evaluation data attached to DOM tiles */
@@ -244,6 +246,8 @@ let aegisGradeDisplayMode: 'equipped' | 'dual' | 'potential' = 'equipped';
 let aegisHoverEnabled = true;
 let aegisArmorSource = 'lowco';
 let aegisMode: 'pve' | 'pvp' | 'both' = 'pve';
+let savedAegisMode: 'pve' | 'pvp' | 'both' = 'pve';
+let aegisBadgeActivityMode: BadgeActivityMode = 'follow';
 let gradeSettings = defaultGradeSettings();
 let storedGradeSettings: unknown;
 let gradePalette: unknown;
@@ -1445,9 +1449,7 @@ function populateComboboxMenu(id: string) {
       if (id === 'widget-source') {
         const mainSearchInput = document.querySelector('input[name="filter"], input[placeholder*="filter" i], input[type="search"]') as HTMLInputElement;
         if (mainSearchInput && val) {
-          mainSearchInput.value = `aegis:s:${val}`;
-          mainSearchInput.dispatchEvent(new Event('input', { bubbles: true }));
-          mainSearchInput.dispatchEvent(new Event('change', { bubbles: true }));
+          setDimSearchInput(mainSearchInput, `aegis:s:${val} `);
         }
         const widgetMenu = document.querySelector('.aegis-search-widget-menu');
         if (widgetMenu) widgetMenu.classList.add('hidden');
@@ -1548,13 +1550,22 @@ function updateProgressIndicator() {
   }
 }
 
+function setDimSearchInput(searchInput: HTMLInputElement, value: string) {
+  const nativeSetter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+  if (nativeSetter) {
+    nativeSetter.call(searchInput, value);
+  } else {
+    searchInput.value = value;
+  }
+  searchInput.dispatchEvent(new Event('input', { bubbles: true }));
+  searchInput.dispatchEvent(new Event('change', { bubbles: true }));
+}
+
 function triggerDimSearchForIds(instanceIds: string[]) {
   const searchInput = document.querySelector('input[name="filter"], input[placeholder*="filter" i], input[type="search"]') as HTMLInputElement;
   if (searchInput && instanceIds.length > 0) {
     const query = instanceIds.map(id => `id:${id}`).join(' or ');
-    searchInput.value = query;
-    searchInput.dispatchEvent(new Event('input', { bubbles: true }));
-    searchInput.dispatchEvent(new Event('change', { bubbles: true }));
+    setDimSearchInput(searchInput, query);
 
     const wrapper = searchInput.parentElement;
     if (wrapper) {
@@ -3004,9 +3015,7 @@ function bindChaseItemEvents() {
 function triggerDimSearch(weaponName: string) {
   const searchInput = document.querySelector('input[name="filter"], input[placeholder*="filter" i], input[type="search"]') as HTMLInputElement;
   if (searchInput) {
-    searchInput.value = `name:"${weaponName}"`;
-    searchInput.dispatchEvent(new Event('input', { bubbles: true }));
-    searchInput.dispatchEvent(new Event('change', { bubbles: true }));
+    setDimSearchInput(searchInput, `name:"${weaponName}"`);
 
     const wrapper = searchInput.parentElement;
     if (wrapper) {
@@ -3039,11 +3048,14 @@ function updateExplorerTitles() {
   }
 }
 
-let explorerUi: { fab: HTMLElement; panel: HTMLElement; close: (event: MouseEvent) => void } | null = null;
+let explorerUi: { fab: HTMLElement; panel: HTMLElement; close: (event: MouseEvent) => void; escape: (event: KeyboardEvent) => void } | null = null;
 
 function initAegisExplorer() {
   if (!document.body || (explorerUi?.fab.isConnected && explorerUi.panel.isConnected)) return;
-  if (explorerUi) document.removeEventListener('click', explorerUi.close);
+  if (explorerUi) {
+    document.removeEventListener('click', explorerUi.close);
+    document.removeEventListener('keydown', explorerUi.escape, true);
+  }
   document.querySelectorAll('.aegis-fab, .aegis-explorer-panel').forEach(element => element.remove());
 
   const author = aegisMode === 'pvp' ? 'Finnald' : (aegisMode === 'both' ? 'Aegis & Finnald' : 'Aegis');
@@ -3062,7 +3074,19 @@ function initAegisExplorer() {
   panel.innerHTML = `
     <div class="aegis-explorer-header">
       <span class="aegis-explorer-title">${getExplorerTitle()}</span>
-      <button class="aegis-explorer-close" title="Close Explorer">&times;</button>
+      <div class="aegis-explorer-header-actions">
+        <a href="https://ko-fi.com/dilligafm8" target="_blank" rel="noopener noreferrer" class="aegis-explorer-kofi-btn" title="${t('supportOnKofi')}">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 8h1a4 4 0 0 1 0 8h-1"></path>
+            <path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"></path>
+            <line x1="6" y1="1" x2="6" y2="4"></line>
+            <line x1="10" y1="1" x2="10" y2="4"></line>
+            <line x1="14" y1="1" x2="14" y2="4"></line>
+          </svg>
+          <span>Ko-fi</span>
+        </a>
+        <button class="aegis-explorer-close" title="Close Explorer">&times;</button>
+      </div>
     </div>
     <div class="aegis-explorer-tabs">
       <button class="aegis-explorer-tab active" data-tab="explorer">${getExplorerTitle()}</button>
@@ -3169,7 +3193,7 @@ function initAegisExplorer() {
     diagContent.textContent = diagnosticLogs.join('\n') + (diagnosticLogs.length > 0 ? '\n' : '');
   }
 
-  const closeBtn = panel.querySelector('.aegis-explorer-close');
+  const closeBtn = panel.querySelector<HTMLButtonElement>('.aegis-explorer-close');
   const searchInput = panel.querySelector('.aegis-explorer-search-input');
   const hideCompletedCheckbox = panel.querySelector('.aegis-explorer-hide-completed');
 
@@ -3185,6 +3209,10 @@ function initAegisExplorer() {
   });
 
   closeBtn?.addEventListener('click', () => panel.classList.remove('open'));
+  const closeOnEscape = (e: KeyboardEvent) => {
+    if (e.key === 'Escape' && panel.classList.contains('open')) closeBtn?.click();
+  };
+  document.addEventListener('keydown', closeOnEscape, true);
   searchInput?.addEventListener('input', renderResults);
 
   // Setup Shopping List Filter chips
@@ -3271,7 +3299,7 @@ function initAegisExplorer() {
     }
   };
   document.addEventListener('click', closeComboboxes);
-  explorerUi = { fab, panel, close: closeComboboxes };
+  explorerUi = { fab, panel, close: closeComboboxes, escape: closeOnEscape };
 
   // Tab switching setup
   const tabs = panel.querySelectorAll('.aegis-explorer-tab');
@@ -3299,7 +3327,7 @@ function initAegisExplorer() {
     renderResults();
   });
 
-  // Attach unified infinite scroll and event delegation on resultsContainer
+  // Attach infinite scroll and event delegation on resultsContainer
   const resultsContainer = panel.querySelector('.aegis-explorer-results') as HTMLElement | null;
   if (resultsContainer) {
     // Infinite scroll listener for progressive chunk loading
@@ -3310,7 +3338,7 @@ function initAegisExplorer() {
       }
     }, { passive: true });
 
-    // Single unified click delegation listener for all explorer rows
+    // Single shared click delegation listener for all explorer rows
     resultsContainer.addEventListener('click', (e) => {
       const target = e.target as HTMLElement;
 
@@ -3393,7 +3421,7 @@ function initAegisExplorer() {
       }
     });
 
-    // Single unified change delegation listener for Checklist checkboxes
+    // Single shared change delegation listener for Checklist checkboxes
     resultsContainer.addEventListener('change', (e) => {
       const target = e.target as HTMLInputElement;
       if (target.matches('.aegis-checklist-checkbox')) {
@@ -3422,59 +3450,68 @@ function initAegisExplorer() {
 
 const boundWelcomeModals = new WeakSet<HTMLElement>();
 
+const WELCOME_KOFI_SVG = `
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M18 8h1a4 4 0 0 1 0 8h-1"></path>
+    <path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"></path>
+    <line x1="6" y1="1" x2="6" y2="4"></line>
+    <line x1="10" y1="1" x2="10" y2="4"></line>
+    <line x1="14" y1="1" x2="14" y2="4"></line>
+  </svg>
+`;
+
+function renderWelcomeKofiBar(): string {
+  return `
+    <div class="aegis-welcome-kofi-bar">
+      <p class="aegis-welcome-kofi-copy">
+        <strong>${t('welcomeKofiLead')}</strong> ${t('welcomeKofiBody')}
+      </p>
+      <a href="https://ko-fi.com/dilligafm8" target="_blank" rel="noopener noreferrer" class="aegis-welcome-kofi-btn">
+        ${WELCOME_KOFI_SVG}
+        <span>${t('supportOnKofi')}</span>
+      </a>
+    </div>
+  `;
+}
+
+function getExtensionVersionLabel(): string {
+  try {
+    const version = chrome.runtime.getManifest?.().version;
+    return version ? `v${version}` : '';
+  } catch {
+    return '';
+  }
+}
+
+function getExtensionAssetUrl(filename: string): string {
+  try {
+    return chrome.runtime.getURL(filename);
+  } catch {
+    return filename;
+  }
+}
+
 function bindWelcomeModal(backdrop: HTMLElement) {
   if (boundWelcomeModals.has(backdrop)) return;
   boundWelcomeModals.add(backdrop);
-  const slides = backdrop.querySelectorAll('.aegis-welcome-slide');
-  const dots = backdrop.querySelectorAll('.aegis-welcome-dot');
-  const nextBtn = backdrop.querySelector('.aegis-welcome-next-btn') as HTMLButtonElement;
-  const backBtn = backdrop.querySelector('.aegis-welcome-back-btn') as HTMLButtonElement;
+  const nextBtn = backdrop.querySelector('.aegis-welcome-next-btn') as HTMLButtonElement | null;
   const closeBtn = backdrop.querySelector('.aegis-welcome-close');
-  const totalSlides = slides.length;
-  let currentSlide = Math.max(0, [...slides].findIndex(slide => slide.classList.contains('active')));
-  const dontShowCheckbox = backdrop.querySelector('#aegis-welcome-dont-show') as HTMLInputElement;
+  const dontShowCheckbox = backdrop.querySelector('#aegis-welcome-dont-show') as HTMLInputElement | null;
+  const tabs = backdrop.querySelectorAll<HTMLButtonElement>('.aegis-welcome-tab');
+  const panels = backdrop.querySelectorAll<HTMLElement>('.aegis-welcome-panel');
 
-  function updateSlide(index: number) {
-    currentSlide = index;
-    slides.forEach(s => s.classList.remove('active'));
-    dots.forEach(d => d.classList.remove('active'));
-
-    slides[currentSlide].classList.add('active');
-    dots[currentSlide]?.classList.add('active');
-
-    if (backBtn) backBtn.style.display = currentSlide === 0 ? 'none' : 'block';
-
-    if (currentSlide === totalSlides - 1) {
-      nextBtn.textContent = 'Get Started';
-    } else {
-      nextBtn.textContent = 'Next';
-    }
-  }
-
-  nextBtn.addEventListener('click', () => {
-    if (currentSlide < totalSlides - 1) {
-      updateSlide(currentSlide + 1);
-    } else {
-      dismissModal();
-    }
-  });
-
-  backBtn?.addEventListener('click', () => {
-    if (currentSlide > 0) {
-      updateSlide(currentSlide - 1);
-    }
-  });
-
-  dots.forEach(dot => {
-    dot.addEventListener('click', () => {
-      const index = parseInt(dot.getAttribute('data-index') || '0', 10);
-      updateSlide(index);
+  tabs.forEach(tab => {
+    tab.addEventListener('click', () => {
+      const target = tab.getAttribute('data-tab');
+      tabs.forEach(t => t.classList.toggle('active', t === tab));
+      panels.forEach(p => p.classList.toggle('active', p.getAttribute('data-panel') === target));
     });
   });
 
   function dismissModal() {
+    document.removeEventListener('keydown', onEscape, true);
     backdrop.remove();
-    if (dontShowCheckbox.checked) {
+    if (dontShowCheckbox?.checked) {
       try {
         void chrome.storage.local.set({ aegisWelcomeDismissed: true }).catch(console.error);
       } catch (error) {
@@ -3483,7 +3520,19 @@ function bindWelcomeModal(backdrop: HTMLElement) {
     }
   }
 
+  const onEscape = (e: KeyboardEvent) => {
+    if (e.key === 'Escape' && backdrop.isConnected) {
+      e.preventDefault();
+      dismissModal();
+    }
+  };
+  document.addEventListener('keydown', onEscape, true);
+
+  nextBtn?.addEventListener('click', dismissModal);
   closeBtn?.addEventListener('click', dismissModal);
+  backdrop.addEventListener('click', (e) => {
+    if (e.target === backdrop) dismissModal();
+  });
 }
 
 function showWelcomeModal() {
@@ -3493,213 +3542,151 @@ function showWelcomeModal() {
     return;
   }
 
+  const versionLabel = getExtensionVersionLabel();
+  const logoUrl = getExtensionAssetUrl('Pouka_Logo_128.png');
+  const twoTierDemoUrl = getExtensionAssetUrl('two-tier-demo.png');
   const backdrop = document.createElement('div');
   backdrop.className = 'aegis-welcome-backdrop';
 
   backdrop.innerHTML = `
     <div class="aegis-welcome-modal">
       <div class="aegis-welcome-header">
-        <span class="aegis-welcome-title">Welcome to DIM Aegis Overlay</span>
-        <button class="aegis-welcome-close" title="Dismiss Tutorial">&times;</button>
+        <div class="aegis-welcome-brand">
+          <img src="${logoUrl}" class="aegis-welcome-logo" alt="DIM Aegis Overlay" />
+          <div class="aegis-welcome-title-group">
+            <div class="aegis-welcome-title-row">
+              <span class="aegis-welcome-title">DIM Aegis Overlay</span>
+              ${versionLabel ? `<span class="aegis-welcome-version">${versionLabel}</span>` : ''}
+            </div>
+            <p class="aegis-welcome-subtitle">${t('welcomeSubtitle')}</p>
+          </div>
+        </div>
+        <button class="aegis-welcome-close" title="Dismiss">&times;</button>
       </div>
-      
-      <div class="aegis-welcome-slides">
-        <!-- Slide 1: Welcome & What's New in v1.9.5 -->
-        <div class="aegis-welcome-slide active" data-slide="0">
-          <div class="tooltip-section">
-            <span class="tooltip-section-header">Getting Started & What's New in v1.9.5</span>
-            <p class="tooltip-desc" style="font-size: 12.5px; line-height: 1.5; margin-top: 6px; margin-bottom: 10px;">
-              This extension enhances Destiny Item Manager (DIM) by displaying meta spreadsheet weapon rankings, perk accuracy ratings, and custom armor set configurations directly on your items.
-            </p>
 
-            <div style="border: 1px solid rgba(255, 215, 0, 0.3); background: rgba(255, 215, 0, 0.05); padding: 10px 12px; border-radius: 8px; margin-bottom: 10px;">
-              <div style="font-size: 10px; font-weight: 800; color: #ffd700; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; display: flex; align-items: center; gap: 4px;">
-                <span>What's New in Release v1.9.5</span>
+      <div class="aegis-welcome-tabs" role="tablist">
+        <button type="button" class="aegis-welcome-tab active" data-tab="overview">${t('welcomeTabOverview')}</button>
+        <button type="button" class="aegis-welcome-tab" data-tab="grades">${t('welcomeTabGrades')}</button>
+        <button type="button" class="aegis-welcome-tab" data-tab="search">${t('welcomeTabSearch')}</button>
+      </div>
+
+      <div class="aegis-welcome-content">
+        <div class="aegis-welcome-panel active" data-panel="overview">
+          <div class="aegis-welcome-lead">
+            <img src="${twoTierDemoUrl}" class="aegis-welcome-tile-demo" alt="2-Tier grade badge example" />
+            <div class="aegis-welcome-lead-text">
+              <p>
+                Every weapon and armor piece in DIM gets a live grade badge from <strong>S+</strong> down to <strong>F</strong>, paired with hover tooltips and a side details panel showing exact perk matches, Masterwork picks, and strategic notes.
+              </p>
+            </div>
+          </div>
+
+          <ul class="aegis-welcome-list">
+            <li><strong>Toolbar Settings:</strong> Click the Pouka icon in your browser toolbar to switch between <strong>Aegis (PvE)</strong>, <strong>Finnald (PvP)</strong>, <strong>Both</strong>, <strong>Light.gg</strong>, or your own DIM wishlist, and customize badge styles, colors, or separate tile-badge activity.</li>
+            <li><strong>Database Explorer &amp; Chase List:</strong> Click the magnifying glass button in the bottom-right of DIM to browse full weapon/armor tables, compare frames, and track rolls you are hunting.</li>
+            <li><strong>Vault Search + Bulk Tag/Lock:</strong> Type an <code class="filter-code">aegis:</code> filter (or pick one from the shield button in DIM's search bar), then click <strong>Select in DIM</strong> on the filter pill to load matches into DIM for bulk tagging or locking.</li>
+          </ul>
+
+          <p class="aegis-welcome-note">
+            ${t('welcomeSourcesNote')}
+          </p>
+        </div>
+
+        <div class="aegis-welcome-panel" data-panel="grades">
+          <div>
+            <div class="aegis-welcome-section-label">Standard Roll Grades</div>
+            <div class="aegis-welcome-grade-table">
+              <span class="grade-pill grade-s-pill">S+</span><span>Both main traits + Mag + Barrel + Origin matched</span>
+              <span class="grade-pill grade-s-pill">S</span><span>Both main traits + Magazine matched</span>
+              <span class="grade-pill grade-a-pill">A+</span><span>Both main traits + Barrel matched</span>
+              <span class="grade-pill grade-a-pill">A</span><span>Both main traits matched</span>
+              <span class="grade-pill grade-b-pill">B+</span><span>1 active trait + 1 selectable trait + Mag/Barrel</span>
+              <span class="grade-pill grade-b-pill">B</span><span>1 active trait + 1 selectable recommended trait</span>
+              <span class="grade-pill grade-c-pill">C</span><span>1 recommended trait + Mag or Barrel</span>
+              <span class="grade-pill grade-d-pill">D</span><span>1 recommended trait only</span>
+              <span class="grade-pill grade-f-pill">F</span><span>No recommended main traits matched</span>
+            </div>
+          </div>
+
+          <div>
+            <div class="aegis-welcome-section-label">Overlay Modes &amp; Symbols</div>
+            <div class="aegis-welcome-symbols">
+              <span class="aegis-welcome-sym-tag">BS+</span><span><strong>2-Tier Mode:</strong> Archetype tier + roll grade (B-tier weapon, S+ roll)</span>
+              <span class="aegis-welcome-sym-tag">S | D</span><span><strong>Both Mode:</strong> PvE (Aegis) on left, PvP (Finnald) on right</span>
+              <span class="aegis-welcome-sym-tag">F ➔ S+ / ▲</span><span><strong>Upgradeable:</strong> Better recommended perks exist in alternate columns</span>
+              <span class="aegis-welcome-sym-tag">★ / ✦</span><span><strong>5/5 &amp; Omni:</strong> Matches all 5 slots (★) or every listed perk (✦)</span>
+            </div>
+          </div>
+
+          <div class="aegis-welcome-chip-row">
+            <span>Perk chips:</span>
+            <span class="aegis-perk-chip aegis-chip-active">✓ Active</span>
+            <span class="aegis-perk-chip aegis-chip-selectable">Selectable</span>
+            <span class="aegis-perk-chip aegis-chip-missing">Missing</span>
+          </div>
+        </div>
+
+        <div class="aegis-welcome-panel" data-panel="search">
+          <div class="aegis-welcome-filter-columns">
+            <div class="aegis-welcome-filter-group">
+              <div class="aegis-welcome-section-label">Weapons</div>
+              <div class="aegis-welcome-filter-item">
+                <code class="filter-code">aegis:god</code>
+                <span>All S and S+ perk rolls</span>
               </div>
-              <ul style="font-size: 11px; line-height: 1.45; color: #e5e9f0; margin: 0; padding-left: 16px;">
-                <li><strong>Redesigned Options Menu:</strong> Sleek tabbed interface with live weapon tile previews, customizable grading rules, and hex color pickers for every grade tier.</li>
-                <li><strong>Bottom Strip Badge Style:</strong> Clean horizontal footer badge running along the bottom of item tiles without covering weapon icons.</li>
-                <li><strong>Custom Upgrade Indicators:</strong> Choose between Classic Circle, Triangle (▲), or Chevron (❯) icons for rolls with higher potential perks.</li>
-                <li><strong>DIM Armory Toggle:</strong> Easily enable or disable Aegis recommendations in DIM's Armory view.</li>
-                <li><strong>Vault Scrolling Performance:</strong> Optimized queue batching, deferred badge dimming during search fades, and 60 FPS vault scrolling.</li>
-              </ul>
-            </div>
-            
-            <div class="tooltip-note" style="border: 1px solid rgba(231, 76, 60, 0.4); background: rgba(231, 76, 60, 0.08); padding: 10px 12px; border-radius: 8px; font-size: 11px; color: #ff9f9f; line-height: 1.45;">
-              <strong>DISCLAIMER:</strong> Sourced from Aegis' Endgame PvE spreadsheet. <u><strong>As of 1.7.0</strong></u> , a PVP spreadsheet was added made by Finnald that can be toggeled in the extension settings.
-            </div>
-          </div>
-        </div>
-
-        <!-- Slide 2: Scoring & Grades Guide -->
-        <div class="aegis-welcome-slide" data-slide="1">
-          <div class="tooltip-section">
-            <span class="tooltip-section-header">Scoring & Grades Guide</span>
-            <span class="tooltip-section-header" style="margin-top: 6px; font-size: 9.5px; color: #ffd700;">1. Standard Grading (Match Accuracy)</span>
-            
-            <div class="tooltip-grid" style="margin-top: 6px; row-gap: 5px; column-gap: 10px;">
-              <span class="grade-pill grade-s-pill">S+</span><span>Traits 1 & 2 + Mag + Barrel + Origin</span>
-              <span class="grade-pill grade-s-pill">S</span><span>Traits 1 & 2 + Magazine matched</span>
-              <span class="grade-pill grade-a-pill">A+</span><span>Traits 1 & 2 + Barrel matched</span>
-              <span class="grade-pill grade-a-pill">A</span><span>Traits 1 & 2 both matched</span>
-              <span class="grade-pill grade-b-pill">B+</span><span>1 Trait active + 1 selectable + Mag/Barrel</span>
-              <span class="grade-pill grade-b-pill">B</span><span>1 Trait active + 1 selectable Trait</span>
-              <span class="grade-pill grade-c-pill">C</span><span>1 Trait matched + Magazine or Barrel</span>
-              <span class="grade-pill grade-d-pill">D</span><span>Only 1 Trait matched</span>
-              <span class="grade-pill grade-f-pill">F</span><span>Underperforming (no Traits matched)</span>
-            </div>
-            <span class="tooltip-note" style="display: block; margin-top: 4px; margin-bottom: 8px;">*Main Traits 1 & 2 must match to score A or higher.</span>
-            
-            <div class="tooltip-divider" style="margin: 8px 0;"></div>
-            
-            <p class="tooltip-desc" style="margin-bottom: 6px; font-size: 10.5px;"><strong>Perk Details Previews:</strong> Hovering weapons in DIM displays scoring overlays:</p>
-            <div style="display: flex; justify-content: center; margin-top: 4px;">
-              <img src="${chrome.runtime.getURL('aegis_recommended_perks.png')}" style="width: 500px; height: 220px; object-fit: cover; object-position: top; border-radius: 6px; border: 1px solid rgba(255,255,255,0.08); background: #12121a;" alt="Recommended Perks Overlay" />
-            </div>
-          </div>
-        </div>
-
-        <!-- Slide 3: 2-Tier System & Dual Grades -->
-        <div class="aegis-welcome-slide" data-slide="2">
-          <div class="tooltip-section">
-            <span class="tooltip-section-header">2. Advanced Overlay Modes & Dual Grades</span>
-            <p class="tooltip-desc">Combines weapon archetype tier with roll quality & upgrade potential:</p>
-            
-            <div class="two-tier-demo-wrapper" style="margin-top: 8px; margin-bottom: 8px; background: rgba(0, 0, 0, 0.2); border: 1px solid rgba(255, 255, 255, 0.04); border-radius: 6px; padding: 12px; display: flex; align-items: center; gap: 16px;">
-              <img src="${chrome.runtime.getURL('two-tier-demo.png')}" class="two-tier-demo-img" style="width: 72px; height: auto; border-radius: 4px; border: 1px solid rgba(255, 255, 255, 0.1);" alt="2-tier grade badge demo" />
-              <div class="two-tier-demo-text" style="display: flex; flex-direction: column; gap: 4px; flex: 1;">
-                <div class="tooltip-formula" style="margin: 0; padding: 4px 8px; font-size: 10.5px; background: #08080c; border: 1px solid rgba(255,255,255,0.05); border-radius: 4px; color: #ffb300; text-align: center; font-weight: 700;">[Archetype Tier] [Roll Grade]</div>
-                <span class="tooltip-note" style="font-size: 10px;">Example: <b>BS+</b> means archetype is <b>B-Tier</b>, but your roll is a perfect <b>S+</b>.</span>
+              <div class="aegis-welcome-filter-item">
+                <code class="filter-code">aegis:p:s+</code>
+                <span>Exact perk roll grade</span>
               </div>
-            </div>
-            
-            <p class="tooltip-desc" style="font-size: 11px; line-height: 1.45;">
-              - <strong>Dual Grades (<span style="color: #ffd700;">F ➔ S+</span>):</strong> Shows equipped rank alongside its upgrade potential if you select available perks!<br/>
-              - <strong>Spreadsheet Modes:</strong> Sourced from <strong>Aegis (PvE)</strong> or <strong>Finnald (PvP)</strong>.
-            </p>
-            
-            <div class="tooltip-divider" style="margin: 6px 0;"></div>
-            
-            <div class="tooltip-note" style="border: 1px solid rgba(255, 215, 0, 0.25); background: rgba(255, 215, 0, 0.04); padding: 8px; border-radius: 6px; font-size: 10.5px; line-height: 1.4; color: #ffd700;">
-              <strong>How to Toggle:</strong> Click the <strong>Aegis extension icon</strong> in your browser's toolbar (top right) to open settings and customize modes!
-            </div>
-          </div>
-        </div>
-
-        <!-- Slide 4: Database Explorer & Chase List -->
-        <div class="aegis-welcome-slide" data-slide="3">
-          <div class="tooltip-section">
-            <span class="tooltip-section-header">Database Explorer & Chase List</span>
-            <p class="tooltip-desc">Easily browse recommendations and build your dream loadouts:</p>
-            <div style="display: flex; gap: 14px; justify-content: center; margin-top: 6px; margin-bottom: 8px;">
-              <img src="${chrome.runtime.getURL('database_explorer_tab.png')}" style="width: 200px; height: auto; border-radius: 6px; border: 1px solid rgba(255,255,255,0.08); background: #12121a;" alt="Database Explorer" />
-              <img src="${chrome.runtime.getURL('chase_list_tab.png')}" style="width: 200px; height: auto; border-radius: 6px; border: 1px solid rgba(255,255,255,0.08); background: #12121a;" alt="Chase List" />
-            </div>
-            <p class="tooltip-desc"><strong>Database Explorer:</strong> Click the floating magnifying glass on the bottom right of DIM to search weapons, elements, and frames.</p>
-            <p class="tooltip-desc" style="margin-top: 4px;"><strong>My Chase List:</strong> Add weapons to your Chase List, choose your target rolls, and filter/highlight them in your vault with a single click.</p>
-          </div>
-        </div>
-
-        <!-- Slide 5: Vault Search Filtering -->
-        <div class="aegis-welcome-slide" data-slide="4">
-          <div class="tooltip-section">
-            <span class="tooltip-section-header">3. Vault Search Filtering</span>
-            <p class="tooltip-desc">Type these filters directly into the DIM search bar:</p>
-            
-            <div class="search-filter-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 6px; font-size: 11px;">
-              <div class="filter-group" style="display: flex; flex-direction: column; gap: 6px;">
-                <div class="filter-group-title" style="font-weight: 700; color: #ffb300; text-transform: uppercase; font-size: 9.5px; border-bottom: 1px solid rgba(255,255,255,0.06); padding-bottom: 2px;">Weapons</div>
-                <div class="filter-item" style="display: flex; flex-direction: column; gap: 2px;">
-                  <code class="filter-code" style="align-self: flex-start;">aegis:w:b</code>
-                  <span class="tooltip-desc" style="font-size: 10px;">Filters by weapon tier (e.g., B-Tier archetype)</span>
-                </div>
-                <div class="filter-item" style="display: flex; flex-direction: column; gap: 2px;">
-                  <code class="filter-code" style="align-self: flex-start;">aegis:p:s+</code>
-                  <span class="tooltip-desc" style="font-size: 10px;">Filters by perk roll grade (e.g., S+ roll quality)</span>
-                </div>
-                <div class="filter-item" style="display: flex; flex-direction: column; gap: 2px;">
-                  <code class="filter-code" style="align-self: flex-start;">aegis:bs+</code>
-                  <span class="tooltip-desc" style="font-size: 10px;">Filters by exact 2-tier combo (B archetype, S+ roll)</span>
-                </div>
-                <div class="filter-item" style="display: flex; flex-direction: column; gap: 2px;">
-                  <code class="filter-code" style="align-self: flex-start;">aegis:god</code>
-                  <span class="tooltip-desc" style="font-size: 10px;">Highlights all S and S+ perk rolls</span>
-                </div>
-                <div class="filter-item" style="display: flex; flex-direction: column; gap: 2px;">
-                  <code class="filter-code" style="align-self: flex-start;">aegis:upgrade</code>
-                  <span class="tooltip-desc" style="font-size: 10px;">Highlights weapons with unselected better perk choices</span>
-                </div>
+              <div class="aegis-welcome-filter-item">
+                <code class="filter-code">aegis:w:s</code>
+                <span>Weapon archetype tier</span>
               </div>
-              <div style="display: flex; flex-direction: column; gap: 12px;">
-                <div class="filter-group" style="display: flex; flex-direction: column; gap: 6px;">
-                  <div class="filter-group-title" style="font-weight: 700; color: #ffb300; text-transform: uppercase; font-size: 9.5px; border-bottom: 1px solid rgba(255,255,255,0.06); padding-bottom: 2px;">Armor (Set Bonuses)</div>
-                  <div class="filter-item" style="display: flex; flex-direction: column; gap: 2px;">
-                    <code class="filter-code" style="align-self: flex-start;">aegis:a:2p:s</code>
-                    <span class="tooltip-desc" style="font-size: 10px;">Filters armor by 2pc set bonus grade (e.g., S-Tier)</span>
-                  </div>
-                  <div class="filter-item" style="display: flex; flex-direction: column; gap: 2px;">
-                    <code class="filter-code" style="align-self: flex-start;">aegis:a:4p:a</code>
-                    <span class="tooltip-desc" style="font-size: 10px;">Filters armor by 4pc set bonus grade (e.g., A-Tier)</span>
-                  </div>
-                  <div class="filter-item" style="display: flex; flex-direction: column; gap: 2px;">
-                    <code class="filter-code" style="align-self: flex-start;">aegis:a:s/a</code>
-                    <span class="tooltip-desc" style="font-size: 10px;">Filters armor with exact combined 2pc S / 4pc A</span>
-                  </div>
-                </div>
-                <div class="filter-group" style="display: flex; flex-direction: column; gap: 6px;">
-                  <div class="filter-group-title" style="font-weight: 700; color: #ffb300; text-transform: uppercase; font-size: 9.5px; border-bottom: 1px solid rgba(255,255,255,0.06); padding-bottom: 2px;">Operators (Universal)</div>
-                  <div class="filter-item" style="display: flex; flex-direction: column; gap: 2px;">
-                    <code class="filter-code" style="align-self: flex-start;">aegis:p:&gt;=b</code>
-                    <span class="tooltip-desc" style="font-size: 10px;">Filter perks B or better (works with w:, 2p:, 4p:)</span>
-                  </div>
-                  <div class="filter-item" style="display: flex; flex-direction: column; gap: 2px;">
-                    <code class="filter-code" style="align-self: flex-start;">aegis:w:&gt;a</code>
-                    <span class="tooltip-desc" style="font-size: 10px;">Filter weapons strictly higher than A-Tier</span>
-                  </div>
-                </div>
+              <div class="aegis-welcome-filter-item">
+                <code class="filter-code">aegis:bs+</code>
+                <span>Exact 2-tier combo (B tier, S+ roll)</span>
+              </div>
+              <div class="aegis-welcome-filter-item">
+                <code class="filter-code">aegis:upgrade</code>
+                <span>Rolls with better unselected perks</span>
               </div>
             </div>
-            <div class="tooltip-divider" style="margin: 8px 0;"></div>
-            <p class="tooltip-note"><strong>Pro-Tip:</strong> Want to use your own wishlist? You can sync and toggle custom DIM wishlists in the settings popup anytime.</p>
-          </div>
-        </div>
 
-        <!-- Slide 6: Support the Project -->
-        <div class="aegis-welcome-slide" data-slide="5">
-          <div class="tooltip-section">
-            <span class="tooltip-section-header">Support the Project</span>
-            <p class="tooltip-desc" style="font-size: 12.5px; line-height: 1.5; margin-top: 6px; margin-bottom: 12px;">This extension is free and open-source, maintained to help fellow Guardians build their perfect vaults.</p>
-            <p class="tooltip-desc" style="margin-bottom: 20px;">If you find the tool useful, please consider supporting development costs or Chrome Web Store hosting.</p>
-            
-            <div style="display: flex; justify-content: center; margin-bottom: 20px;">
-              <a href="https://ko-fi.com/dilligafm8" target="_blank" rel="noopener noreferrer" class="aegis-welcome-kofi-btn">
-                Support on Ko-fi
-              </a>
+            <div class="aegis-welcome-filter-group">
+              <div class="aegis-welcome-section-label">Armor &amp; Operators</div>
+              <div class="aegis-welcome-filter-item">
+                <code class="filter-code">aegis:a:2p:s</code>
+                <span>2-piece armor set bonus tier</span>
+              </div>
+              <div class="aegis-welcome-filter-item">
+                <code class="filter-code">aegis:a:4p:a</code>
+                <span>4-piece armor set bonus tier</span>
+              </div>
+              <div class="aegis-welcome-filter-item">
+                <code class="filter-code">aegis:a:s/a</code>
+                <span>Combined 2pc / 4pc set bonus grade</span>
+              </div>
+              <div class="aegis-welcome-filter-item">
+                <code class="filter-code">aegis:p:&gt;=b</code>
+                <span>Range operators (&gt;, &gt;=, &lt;, &lt;=) work on p:, w:, 2p:, 4p:</span>
+              </div>
             </div>
           </div>
+
+          <p class="aegis-welcome-note">
+            After filtering, click <strong>Select in DIM</strong> on the active filter pill below the search bar to load matching item IDs directly into DIM so you can tag, lock, or transfer them in bulk.
+          </p>
         </div>
       </div>
+
+      ${renderWelcomeKofiBar()}
 
       <div class="aegis-welcome-footer">
         <label class="aegis-welcome-dismiss-checkbox">
           <input type="checkbox" id="aegis-welcome-dont-show" />
-          Do not show this again
+          ${t('welcomeDontShowAgain')}
         </label>
-        
-        <div style="display: flex; align-items: center; gap: 16px;">
-          <div class="aegis-welcome-dots">
-            <span class="aegis-welcome-dot active" data-index="0"></span>
-            <span class="aegis-welcome-dot" data-index="1"></span>
-            <span class="aegis-welcome-dot" data-index="2"></span>
-            <span class="aegis-welcome-dot" data-index="3"></span>
-            <span class="aegis-welcome-dot" data-index="4"></span>
-            <span class="aegis-welcome-dot" data-index="5"></span>
-          </div>
-          <div style="display: flex; align-items: center; gap: 8px;">
-            <button class="aegis-welcome-back-btn" style="display: none;">Back</button>
-            <button class="aegis-welcome-next-btn">Next</button>
-          </div>
-        </div>
+        <button class="aegis-welcome-next-btn">${t('welcomeGetStarted')}</button>
       </div>
     </div>
   `;
@@ -3710,8 +3697,8 @@ function showWelcomeModal() {
 }
 
 /**
- * Single-slide Winnower welcome modal describing what the extension does on
- * Winnower. Image-free, so winnower.garden needs no web_accessible_resources.
+ * Single-card Winnower welcome modal describing what the extension does on
+ * Winnower.
  */
 function showWinnowerWelcomeModal() {
   const existing = document.querySelector<HTMLElement>('.aegis-welcome-backdrop');
@@ -3720,46 +3707,48 @@ function showWinnowerWelcomeModal() {
     return;
   }
 
+  const versionLabel = getExtensionVersionLabel();
+  const logoUrl = getExtensionAssetUrl('Pouka_Logo_128.png');
   const backdrop = document.createElement('div');
   backdrop.className = 'aegis-welcome-backdrop';
 
   backdrop.innerHTML = `
     <div class="aegis-welcome-modal">
       <div class="aegis-welcome-header">
-        <span class="aegis-welcome-title">Aegis Overlay on Winnower</span>
+        <div class="aegis-welcome-brand">
+          <img src="${logoUrl}" class="aegis-welcome-logo" alt="DIM Aegis Overlay" />
+          <div class="aegis-welcome-title-group">
+            <div class="aegis-welcome-title-row">
+              <span class="aegis-welcome-title">${t('winnowerWelcomeTitle')}</span>
+              ${versionLabel ? `<span class="aegis-welcome-version">${versionLabel}</span>` : ''}
+            </div>
+            <p class="aegis-welcome-subtitle">${t('winnowerWelcomeSubtitle')}</p>
+          </div>
+        </div>
         <button class="aegis-welcome-close" title="Dismiss">&times;</button>
       </div>
 
-      <div class="aegis-welcome-slides">
-        <div class="aegis-welcome-slide active" data-slide="0">
-          <div class="tooltip-section">
-            <span class="tooltip-section-header">DIM AEGIS OVERLAY NOW WORKS ON WINNOWER</span>
-            <p class="tooltip-desc" style="font-size: 12.5px; line-height: 1.5; margin-top: 6px; margin-bottom: 10px;">
-              When using this extension on Winnower, you'll see:
-            </p>
-            <ul style="font-size: 11.5px; line-height: 1.6; color: #e5e9f0; margin: 0 0 10px; padding-left: 16px;">
-              <li><strong>Grade badges</strong> under each weapon name and before each armor name, using your badge-mode setting (e.g. 2-Tier grading).</li>
-              <li><strong>Hover tooltips</strong> on the weapon name: analysis notes, recommended masterwork, and the full matched / selectable / missing perk checklist.</li>
-              <li><strong>Click a badge or weapon name</strong> to pin the tooltip for reading; click away, press Escape, or scroll to dismiss.</li>
-            </ul>
-            <p class="tooltip-desc" style="font-size: 11px; line-height: 1.5; margin-bottom: 10px;">
-              This extension and Winnower won't always agree on the quality of a roll. The badges grade each roll against recommended perks from a spreadsheet; Winnower's own ratings also weigh what else is in your vault.
-            </p>
-            <div class="tooltip-note" style="border: 1px solid rgba(255, 215, 0, 0.25); background: rgba(255, 215, 0, 0.04); padding: 8px; border-radius: 6px; font-size: 10.5px; line-height: 1.4; color: #ffd700;">
-              <strong>Settings:</strong> click the Aegis extension icon in your browser's toolbar to switch spreadsheet mode, badge style, and databases. The same settings apply on both sites.
-            </div>
-          </div>
+      <div class="aegis-welcome-content">
+        <div class="aegis-welcome-panel active">
+          <ul class="aegis-welcome-list">
+            <li><strong>Grade badges</strong> appear under each weapon name and before each armor name using your badge-mode setting (including 2-Tier and Dual modes).</li>
+            <li><strong>Hover tooltips</strong> on weapon names show analysis notes, recommended Masterwork, and matched / selectable / missing perk chips.</li>
+            <li><strong>Pin to read:</strong> Click a badge or weapon name to pin the tooltip; click away, press Escape, or scroll to dismiss.</li>
+          </ul>
+          <p class="aegis-welcome-note">
+            Grades here may differ from Winnower's own ratings: Aegis Overlay scores each roll against spreadsheet perks, while Winnower also weighs the rest of your vault. Click the Pouka icon in your browser toolbar to change settings for both sites.
+          </p>
         </div>
       </div>
+
+      ${renderWelcomeKofiBar()}
 
       <div class="aegis-welcome-footer">
         <label class="aegis-welcome-dismiss-checkbox">
           <input type="checkbox" id="aegis-welcome-dont-show" />
-          Do not show this again
+          ${t('welcomeDontShowAgain')}
         </label>
-        <div style="display: flex; align-items: center; gap: 8px;">
-          <button class="aegis-welcome-next-btn">Get Started</button>
-        </div>
+        <button class="aegis-welcome-next-btn">${t('welcomeGetStarted')}</button>
       </div>
     </div>
   `;
@@ -3769,7 +3758,42 @@ function showWinnowerWelcomeModal() {
   bindWelcomeModal(backdrop);
 }
 
-chrome.storage.local.get(['wishlistData', 'enhancedToNormal', 'scoringSource', 'lightggData', 'aegisSheetDb', 'aegisSheetDbPvE', 'aegisSheetDbPvP', 'aegisShoppingDb', 'aegisShoppingDbPvE', 'aegisShoppingDbPvP', 'perkRegistry', 'aegisLayoutSide', 'aegisPerkOrder', 'aegisDbMode', 'aegisMode', 'aegisTwoTier', 'aegisTwoTierColors', 'aegisBadgeColor', 'aegisMaxTierGlow', 'aegisTileGlow', 'aegisBadgePosition', 'aegisBadgeStyle', 'aegisUpgradeStyle', 'aegisBadgeScale', 'aegisBadgeSize', 'aegisBadgeVisibility', 'aegisFadeHover', 'aegisGradeDisplayMode', 'aegisHoverEnabled', 'aegisCompactPerksMatrix', 'aegisPopupSummaryMode', 'aegisArmoryEnabled', 'aegisAutoMaxHeight', 'aegisTooltipWidthMode', 'aegisTooltipWidth', 'aegisArmorSource', 'aegisCompletedWeapons', 'aegisChaseList', 'aegisWelcomeDismissed', 'aegisLanguage', 'aegisGradeSettings', 'aegisGradeColors'], (res) => {
+function showPostUpdateNotice(version: string) {
+  if (!version || document.querySelector('.aegis-update-notice')) return;
+
+  const logoUrl = getExtensionAssetUrl('Pouka_Logo_128.png');
+  const notice = document.createElement('div');
+  notice.className = `aegis-update-notice${IS_WINNOWER_HOST ? ' aegis-update-notice-winnower' : ''}`;
+  notice.innerHTML = `
+    <img src="${logoUrl}" class="aegis-update-notice-logo" alt="DIM Aegis Overlay" />
+    <div class="aegis-update-notice-body">
+      <span class="aegis-update-notice-title">${t('updatedToVersion', { version })}</span>
+      <div class="aegis-update-notice-actions">
+        <a href="https://github.com/Maxeption/dim-aegis-overlay/releases" target="_blank" rel="noopener noreferrer" class="aegis-update-notice-link">${t('releaseNotes')}</a>
+        <a href="https://ko-fi.com/dilligafm8" target="_blank" rel="noopener noreferrer" class="aegis-update-notice-kofi">${WELCOME_KOFI_SVG}<span>${t('supportOnKofi')}</span></a>
+      </div>
+    </div>
+    <button type="button" class="aegis-update-notice-close" title="Dismiss">&times;</button>
+  `;
+
+  const dismissNotice = () => {
+    notice.remove();
+    try {
+      void chrome.storage.local.remove('aegisPendingUpdateNoticeVersion').catch(() => {});
+    } catch {
+      // Ignore storage errors if extension context was invalidated
+    }
+  };
+
+  notice.querySelector('.aegis-update-notice-close')?.addEventListener('click', dismissNotice);
+  notice.querySelectorAll('a').forEach(link => {
+    link.addEventListener('click', dismissNotice);
+  });
+
+  document.body.appendChild(notice);
+}
+
+chrome.storage.local.get(['wishlistData', 'enhancedToNormal', 'scoringSource', 'lightggData', 'aegisSheetDb', 'aegisSheetDbPvE', 'aegisSheetDbPvP', 'aegisShoppingDb', 'aegisShoppingDbPvE', 'aegisShoppingDbPvP', 'perkRegistry', 'aegisLayoutSide', 'aegisPerkOrder', 'aegisDbMode', 'aegisMode', 'aegisBadgeActivityMode', 'aegisTwoTier', 'aegisTwoTierColors', 'aegisBadgeColor', 'aegisMaxTierGlow', 'aegisTileGlow', 'aegisBadgePosition', 'aegisBadgeStyle', 'aegisUpgradeStyle', 'aegisBadgeScale', 'aegisBadgeSize', 'aegisBadgeVisibility', 'aegisFadeHover', 'aegisGradeDisplayMode', 'aegisHoverEnabled', 'aegisCompactPerksMatrix', 'aegisPopupSummaryMode', 'aegisArmoryEnabled', 'aegisAutoMaxHeight', 'aegisTooltipWidthMode', 'aegisTooltipWidth', 'aegisArmorSource', 'aegisCompletedWeapons', 'aegisChaseList', 'aegisWelcomeDismissed', 'aegisPendingUpdateNoticeVersion', 'aegisLanguage', 'aegisGradeSettings', 'aegisGradeColors'], (res) => {
   initLanguage(res.aegisLanguage);
   storedGradeSettings = res.aegisGradeSettings;
   gradePalette = res.aegisGradeColors;
@@ -3784,11 +3808,13 @@ chrome.storage.local.get(['wishlistData', 'enhancedToNormal', 'scoringSource', '
   aegisLayoutSide = res.aegisLayoutSide || 'side';
   aegisPerkOrder = res.aegisPerkOrder || 'sheet';
   aegisDbMode = res.aegisDbMode || 'both';
-  aegisMode = res.aegisMode || 'pve';
+  savedAegisMode = res.aegisMode || 'pve';
+  aegisMode = resolveActivityMode(scoringSource, savedAegisMode);
+  aegisBadgeActivityMode = (res.aegisBadgeActivityMode === 'pve' || res.aegisBadgeActivityMode === 'pvp') ? res.aegisBadgeActivityMode : 'follow';
   aegisTwoTier = res.aegisTwoTier || false;
   aegisBadgeColor = resolveBadgeColor(res.aegisBadgeColor, res.aegisTwoTierColors);
   aegisTileGlow = resolveTileGlow(res.aegisTileGlow, res.aegisMaxTierGlow);
-  setTileGlow(aegisTwoTier ? aegisTileGlow : 'archetype');
+  setTileGlow(aegisTileGlow);
   setBadgeColor(aegisTwoTier ? aegisBadgeColor : 'perk');
   aegisBadgePosition = res.aegisBadgePosition || 'bottom-left';
   aegisBadgeStyle = (res.aegisBadgeStyle === 'pill' || res.aegisBadgeStyle === 'notch' || res.aegisBadgeStyle === 'footer') ? res.aegisBadgeStyle : 'classic';
@@ -3799,6 +3825,7 @@ chrome.storage.local.get(['wishlistData', 'enhancedToNormal', 'scoringSource', '
   document.documentElement.style.setProperty('--aegis-badge-scale', (aegisBadgeScale / 100).toString());
   aegisFadeHover = res.aegisFadeHover === true;
   aegisGradeDisplayMode = res.aegisGradeDisplayMode || 'equipped';
+  document.documentElement.style.setProperty('--aegis-split-footer-height', aegisGradeDisplayMode === 'dual' ? '25px' : '16px');
   aegisHoverEnabled = res.aegisHoverEnabled !== false;
   aegisCompactPerksMatrix = res.aegisCompactPerksMatrix === true;
   aegisPopupSummaryMode = res.aegisPopupSummaryMode || 'full';
@@ -3829,6 +3856,9 @@ chrome.storage.local.get(['wishlistData', 'enhancedToNormal', 'scoringSource', '
 
   if (res.aegisWelcomeDismissed) {
     document.querySelector('.aegis-welcome-backdrop')?.remove();
+    if (typeof res.aegisPendingUpdateNoticeVersion === 'string' && res.aegisPendingUpdateNoticeVersion) {
+      showPostUpdateNotice(res.aegisPendingUpdateNoticeVersion);
+    }
   } else {
     if (IS_WINNOWER_HOST) {
       showWinnowerWelcomeModal();
@@ -3841,14 +3871,18 @@ chrome.storage.local.get(['wishlistData', 'enhancedToNormal', 'scoringSource', '
 // Watch for changes in storage (e.g. manual sync from settings popup)
 chrome.storage.onChanged.addListener((changes, namespace) => {
   if (namespace === 'local') {
+    if (changes.aegisPendingUpdateNoticeVersion && !changes.aegisPendingUpdateNoticeVersion.newValue) {
+      document.querySelector('.aegis-update-notice')?.remove();
+    }
     let changed = false;
+    let presentationChanged = false;
     if (changes.aegisBadgeColor) {
       aegisBadgeColor = resolveBadgeColor(changes.aegisBadgeColor.newValue);
       setBadgeColor(aegisTwoTier ? aegisBadgeColor : 'perk');
     }
     if (changes.aegisTileGlow) {
       aegisTileGlow = resolveTileGlow(changes.aegisTileGlow.newValue);
-      setTileGlow(aegisTwoTier ? aegisTileGlow : 'archetype');
+      setTileGlow(aegisTileGlow);
     }
     if (changes.aegisGradeColors || changes.aegisBadgeColor || changes.aegisTileGlow) {
       if (changes.aegisGradeColors) gradePalette = changes.aegisGradeColors.newValue;
@@ -3944,8 +3978,9 @@ chrome.storage.onChanged.addListener((changes, namespace) => {
       forceEvaluationLocaleRefresh = true;
       changed = true;
     }
-    if (changes.aegisMode) {
-      aegisMode = changes.aegisMode.newValue || 'pve';
+    if (changes.aegisMode || changes.scoringSource) {
+      if (changes.aegisMode) savedAegisMode = changes.aegisMode.newValue || 'pve';
+      aegisMode = resolveActivityMode(scoringSource, savedAegisMode);
       const activeShopping = aegisMode === 'pvp'
         ? (aegisShoppingDbPvP || aegisShoppingDbPvE)
         : (aegisShoppingDbPvE || aegisShoppingDbPvP);
@@ -3958,53 +3993,54 @@ chrome.storage.onChanged.addListener((changes, namespace) => {
       if (activeDb && aegisMode !== 'both') {
         aegisSheetDb = activeDb;
       }
-      if (aegisMode === 'both') {
-        aegisTooltipWidthMode = 'auto';
-      } else if (aegisMode === 'pve' || aegisMode === 'pvp') {
-        aegisTooltipWidthMode = 'fixed';
-      }
       applyTooltipWidthStyles();
       updateExplorerTitles();
       changed = true;
     }
+    if (changes.aegisBadgeActivityMode) {
+      const val = changes.aegisBadgeActivityMode.newValue;
+      aegisBadgeActivityMode = (val === 'pve' || val === 'pvp') ? val : 'follow';
+      presentationChanged = true;
+      if (activeAegisFilter) evaluateAegisFiltering();
+    }
     if (changes.aegisTwoTier) {
       aegisTwoTier = changes.aegisTwoTier.newValue || false;
       setBadgeColor(aegisTwoTier ? aegisBadgeColor : 'perk');
-      setTileGlow(aegisTwoTier ? aegisTileGlow : 'archetype');
+      setTileGlow(aegisTileGlow);
       changed = true;
     }
     if (changes.aegisBadgePosition) {
       aegisBadgePosition = changes.aegisBadgePosition.newValue || 'bottom-left';
-      changed = true;
+      presentationChanged = true;
     }
     if (changes.aegisBadgeStyle) {
       const val = changes.aegisBadgeStyle.newValue;
       aegisBadgeStyle = (val === 'pill' || val === 'notch' || val === 'footer') ? val : 'classic';
-      changed = true;
+      presentationChanged = true;
     }
     if (changes.aegisUpgradeStyle) {
       const val = changes.aegisUpgradeStyle.newValue;
       aegisUpgradeStyle = (val === 'triangle' || val === 'chevron' || val === 'none') ? val : 'circle';
-      changed = true;
+      presentationChanged = true;
     }
     if (changes.aegisBadgeScale) {
       aegisBadgeScale = typeof changes.aegisBadgeScale.newValue === 'number' ? changes.aegisBadgeScale.newValue : 100;
       document.documentElement.style.setProperty('--aegis-badge-scale', (aegisBadgeScale / 100).toString());
-      changed = true;
     }
     if (changes.aegisBadgeSize) {
       document.documentElement.style.setProperty('--aegis-badge-size', String(normalizeBadgeSize(changes.aegisBadgeSize.newValue) / 100));
     }
     if (changes.aegisBadgeVisibility) {
       aegisBadgeVisibility = normalizeBadgeVisibility(changes.aegisBadgeVisibility.newValue);
-      changed = true;
+      presentationChanged = true;
     }
     if (changes.aegisFadeHover) {
       aegisFadeHover = changes.aegisFadeHover.newValue === true;
-      changed = true;
+      presentationChanged = true;
     }
     if (changes.aegisGradeDisplayMode) {
       aegisGradeDisplayMode = changes.aegisGradeDisplayMode.newValue || 'equipped';
+      document.documentElement.style.setProperty('--aegis-split-footer-height', aegisGradeDisplayMode === 'dual' ? '25px' : '16px');
       changed = true;
     }
     if (changes.aegisCompactPerksMatrix) {
@@ -4092,6 +4128,8 @@ chrome.storage.onChanged.addListener((changes, namespace) => {
     }
     if (changed) {
       reprocessAllElements();
+    } else if (presentationChanged) {
+      scheduleBadgePresentation();
     }
     if (evaluationLocaleRefreshNeeded) {
       void refreshEvaluationLocale(forceEvaluationLocaleRefresh).then(() => renderResults());
@@ -4445,43 +4483,15 @@ function renderWeaponDetailsContent(
         mwLower.startsWith(eqMW)
       );
 
-      let chipStyle = [
-        'border-radius: 4px !important',
-        'font-size: 10px !important',
-        'font-weight: 800 !important',
-        'padding: 3px 7px !important',
-        'display: inline-flex !important',
-        'align-items: center !important',
-        'gap: 4px !important',
-        'transition: all 0.2s ease !important',
-      ];
-
-      let icon = '☆';
-      let title = t('aegisRecommendsMw', { mw: getLocalizedStatName(mw) });
-
-      if (isMatch) {
-        chipStyle.push(
-          'background: linear-gradient(135deg, rgba(255, 215, 0, 0.35), rgba(255, 140, 0, 0.25)) !important',
-          'border: 1.5px solid #ffd700 !important',
-          'color: #ffffff !important',
-          'text-shadow: 0 0 6px rgba(255, 215, 0, 0.8) !important',
-          'box-shadow: 0 0 10px rgba(255, 191, 0, 0.65), inset 0 0 4px rgba(255, 255, 255, 0.2) !important'
-        );
-        icon = '✓';
-        title = t('mwEquipped');
-      } else {
-        chipStyle.push(
-          'background: rgba(255, 191, 0, 0.05) !important',
-          'border: 1px dashed rgba(255, 191, 0, 0.4) !important',
-          'color: rgba(235, 203, 139, 0.65) !important',
-          'box-shadow: none !important'
-        );
-      }
+      const icon = isMatch ? '✓' : '☆';
+      const stateClass = isMatch ? 'aegis-mw-matched' : 'aegis-mw-missing';
+      const title = isMatch
+        ? t('mwEquipped')
+        : t('aegisRecommendsMw', { mw: getLocalizedStatName(mw) });
 
       mwChipsHtml += `
-        <span class="aegis-perk-chip" style="${chipStyle.join('; ')}" title="${title}">
-          <span style="font-size: 11px !important; line-height: 1 !important; ${isMatch ? 'color: #ffe57f !important;' : ''}">${icon}</span>
-          ${renderLocalizedName('stat', mw)}
+        <span class="aegis-mw-badge ${stateClass}" title="${title}">
+          ${icon} ${renderLocalizedName('stat', mw)}
         </span>
       `;
     }
@@ -4489,7 +4499,7 @@ function renderWeaponDetailsContent(
     mwHtml = `
       <div class="aegis-details-row aegis-perk-row">
         <span class="aegis-details-label">${t('masterwork')}</span>
-        <div class="aegis-details-value aegis-details-chips-container" style="display: flex !important; flex-wrap: wrap !important; gap: 4px !important;">
+        <div class="aegis-details-value aegis-mw-row-badges">
           ${mwChipsHtml}
         </div>
       </div>
@@ -4531,8 +4541,10 @@ function renderWeaponDetailsContent(
 
       supRowsHtml += `
         <div class="aegis-details-row aegis-sup-row ${isSelf ? 'aegis-sup-row-self' : ''}">
-          <span class="aegis-details-label aegis-sup-type-label" title="${localizedLabelsStr}">${localizedLabelsStr}</span>
-          <span class="aegis-sup-name ${selfClass}">${localizedWeaponName}${currentLabel}</span>
+          <div class="aegis-sup-info">
+            <span class="aegis-sup-name ${selfClass}">${localizedWeaponName}${currentLabel}</span>
+            <span class="aegis-sup-type-label" title="${localizedLabelsStr}">${localizedLabelsStr}</span>
+          </div>
           <div class="aegis-sup-rank-group">
             ${tierBadgeHtml}
             ${rankHtml}
@@ -4550,8 +4562,10 @@ function renderWeaponDetailsContent(
 
       supRowsHtml += `
         <div class="aegis-details-row aegis-sup-row aegis-sup-row-self">
-          <span class="aegis-details-label aegis-sup-type-label" title="${t('currentWeapon')}">${t('currentWeapon')}</span>
-          <span class="aegis-sup-name aegis-sup-self">${localizedWeaponName}<span class="aegis-current-badge">(${t('currentBadge')})</span></span>
+          <div class="aegis-sup-info">
+            <span class="aegis-sup-name aegis-sup-self">${localizedWeaponName}<span class="aegis-current-badge">(${t('currentBadge')})</span></span>
+            <span class="aegis-sup-type-label" title="${t('currentWeapon')}">${t('currentWeapon')}</span>
+          </div>
           <div class="aegis-sup-rank-group">
             ${tierBadgeHtml}
             ${rankHtml}
@@ -4571,8 +4585,9 @@ function renderWeaponDetailsContent(
     }
   }
 
-  let exoticViabilityHtml = '';
-  if (sheetW.exoticViability || sheetW.notes || sheetW.description) {
+  let topRowHtml = '';
+  let postPerksHtml = '';
+  if (sheetW.exoticViability || sheetW.notes || sheetW.description || (!hasDualData && sheetW.tier)) {
     const matrixHtml = sheetW.exoticViability ? renderViabilityMatrix(sheetW.exoticViability, mode === 'pvp' ? 'pvp' : 'pve') : '';
     const tagsBadge = sheetW.exoticViability?.tags 
       ? `<span style="font-size: 10px; font-weight: 700; color: #38bdf8; background: rgba(56, 189, 248, 0.1); padding: 2px 6px; border-radius: 4px; border: 1px solid rgba(56, 189, 248, 0.2);">${sheetW.exoticViability.tags.toUpperCase()}</span>` 
@@ -4580,15 +4595,15 @@ function renderWeaponDetailsContent(
     const tierBadgeLetter = sheetW.tier ? sheetW.tier.charAt(0).toLowerCase() : '';
     const showTierInside = !hasDualData && sheetW.tier;
     const tierBadgeHtml = showTierInside 
-      ? `<span class="aegis-mini-tier-badge aegis-badge-${tierBadgeLetter}" style="font-size: 11px; padding: 2px 8px; font-weight: 800;">${sheetW.tier} Tier</span>` 
+      ? `<span class="aegis-tooltip-sheet-badge aegis-tier-${tierBadgeLetter}">${t('weaponTier', { tier: sheetW.tier })}</span>` 
       : '';
 
     let analysisBlock = '';
     if (sheetW.notes) {
       analysisBlock = `
-        <div style="margin-top: 6px; background: rgba(0, 0, 0, 0.25); border-left: 3px solid #ebcb8b; border-radius: 0 6px 6px 0; padding: 6px 9px;">
-          <div style="font-size: 9.5px; font-weight: 700; color: #ebcb8b; text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 2px;">${t('strategicAnalysis')}</div>
-          <div style="font-size: 11px; line-height: 1.55; color: #d8dee9;">${formatFormattedNotes(sheetW.notes)}</div>
+        <div class="aegis-flat-section">
+          <div class="aegis-flat-section-title aegis-title-gold">${t('strategicAnalysis')}</div>
+          <div class="aegis-flat-section-body">${formatFormattedNotes(sheetW.notes)}</div>
         </div>
       `;
     }
@@ -4596,22 +4611,21 @@ function renderWeaponDetailsContent(
     let mechanicsBlock = '';
     if (sheetW.description) {
       mechanicsBlock = `
-        <div style="margin-top: 6px; background: rgba(0, 0, 0, 0.25); border-left: 3px solid #88c0d0; border-radius: 0 6px 6px 0; padding: 6px 9px;">
-          <div style="font-size: 9.5px; font-weight: 700; color: #88c0d0; text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 2px;">${t('exoticMechanics')}</div>
-          <div style="font-size: 11px; line-height: 1.55; color: #d8dee9;">${formatFormattedNotes(sheetW.description)}</div>
+        <div class="aegis-flat-section">
+          <div class="aegis-flat-section-title aegis-title-cyan">${t('exoticMechanics')}</div>
+          <div class="aegis-flat-section-body">${formatFormattedNotes(sheetW.description)}</div>
         </div>
       `;
     }
 
-    const topRow = (tierBadgeHtml || tagsBadge) ? `
-      <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px;">
+    topRowHtml = (tierBadgeHtml || tagsBadge) ? `
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px;">
         ${tierBadgeHtml}
         ${tagsBadge}
       </div>
     ` : '';
 
-    exoticViabilityHtml = `
-      ${topRow}
+    postPerksHtml = `
       ${matrixHtml}
       ${analysisBlock}
       ${mechanicsBlock}
@@ -4620,9 +4634,12 @@ function renderWeaponDetailsContent(
 
   return `
     <div class="aegis-details-body aegis-perks-body" style="margin-bottom: ${superiorsHtml ? '8px' : '0'};">
-      ${exoticViabilityHtml}
-      ${perksRowsHtml}
-      ${mwHtml}
+      ${topRowHtml}
+      <div class="aegis-perks-list">
+        ${perksRowsHtml}
+        ${mwHtml}
+      </div>
+      ${postPerksHtml}
     </div>
     ${superiorsHtml}
   `;
@@ -4748,29 +4765,29 @@ function injectPopupSummary(
           </div>
           
           <div class="aegis-details-body" style="margin-bottom: 0;">
-            <div style="background: rgba(0, 0, 0, 0.25); border-left: 3px solid #1abc9c; border-radius: 0 6px 6px 0; padding: 7px 10px; margin-bottom: 8px;">
-              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-                <span style="font-size: 11px; font-weight: 700; color: #fff;">2-Piece Bonus: <strong style="color: #1abc9c;">${sheetArmor.piece2Name}</strong></span>
+            <div class="aegis-armor-bonus-block">
+              <div class="aegis-armor-bonus-header">
+                <span class="aegis-armor-bonus-title">${t('piece2')}: <strong class="aegis-armor-bonus-name-2p">${sheetArmor.piece2Name}</strong></span>
                 <span class="aegis-popup-grade-badge aegis-badge-${sheetArmor.piece2Rating.toLowerCase().replace(/[^a-z0-9]/g, '')}" style="font-size: 10px; padding: 2px 6px; border-radius: 4px;">${sheetArmor.piece2Rating}</span>
               </div>
-              <div style="font-size: 11px; line-height: 1.5; color: #d8dee9;">${formatFormattedNotes(sheetArmor.piece2Desc)}</div>
+              <div class="aegis-armor-bonus-desc">${formatFormattedNotes(sheetArmor.piece2Desc)}</div>
               ${sheetArmor.piece2Numbers ? `
-                <div style="margin-top: 5px; font-size: 10.5px; color: #88c0d0; background: rgba(136, 192, 208, 0.08); padding: 5px 8px; border-radius: 4px; line-height: 1.45; border: 1px solid rgba(136, 192, 208, 0.15);">
-                  <strong style="color: #88c0d0; text-transform: uppercase; font-size: 9px; letter-spacing: 0.3px; display: block; margin-bottom: 2px;">In-Depth Stats:</strong>
+                <div class="aegis-armor-stats-note">
+                  <strong class="aegis-armor-stats-label">${t('inDepthStats')}:</strong>
                   ${formatFormattedNotes(sheetArmor.piece2Numbers)}
                 </div>
               ` : ''}
             </div>
 
-            <div style="background: rgba(0, 0, 0, 0.25); border-left: 3px solid #b48ead; border-radius: 0 6px 6px 0; padding: 7px 10px;">
-              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-                <span style="font-size: 11px; font-weight: 700; color: #fff;">4-Piece Bonus: <strong style="color: #b48ead;">${sheetArmor.piece4Name}</strong></span>
+            <div class="aegis-armor-bonus-block">
+              <div class="aegis-armor-bonus-header">
+                <span class="aegis-armor-bonus-title">${t('piece4')}: <strong class="aegis-armor-bonus-name-4p">${sheetArmor.piece4Name}</strong></span>
                 <span class="aegis-popup-grade-badge aegis-badge-${sheetArmor.piece4Rating.toLowerCase().replace(/[^a-z0-9]/g, '')}" style="font-size: 10px; padding: 2px 6px; border-radius: 4px;">${sheetArmor.piece4Rating}</span>
               </div>
-              <div style="font-size: 11px; line-height: 1.5; color: #d8dee9;">${formatFormattedNotes(sheetArmor.piece4Desc)}</div>
+              <div class="aegis-armor-bonus-desc">${formatFormattedNotes(sheetArmor.piece4Desc)}</div>
               ${sheetArmor.piece4Numbers ? `
-                <div style="margin-top: 5px; font-size: 10.5px; color: #88c0d0; background: rgba(136, 192, 208, 0.08); padding: 5px 8px; border-radius: 4px; line-height: 1.45; border: 1px solid rgba(136, 192, 208, 0.15);">
-                  <strong style="color: #88c0d0; text-transform: uppercase; font-size: 9px; letter-spacing: 0.3px; display: block; margin-bottom: 2px;">In-Depth Stats:</strong>
+                <div class="aegis-armor-stats-note">
+                  <strong class="aegis-armor-stats-label">${t('inDepthStats')}:</strong>
                   ${formatFormattedNotes(sheetArmor.piece4Numbers)}
                 </div>
               ` : ''}
@@ -5030,7 +5047,7 @@ function injectPopupSummary(
             <div class="aegis-popup-dual-col aegis-col-pve">
               <div class="aegis-popup-col-header">
                 <span class="aegis-popup-col-title">${t('modePve')}</span>
-                ${sheetWeaponPvE.tier ? `<span class="aegis-mini-tier-badge aegis-badge-${tierLetter}">${sheetWeaponPvE.tier} Tier</span>` : ''}
+                ${sheetWeaponPvE.tier ? `<span class="aegis-tooltip-sheet-badge aegis-tier-${tierLetter}">${t('weaponTier', { tier: sheetWeaponPvE.tier })}</span>` : ''}
               </div>
               ${pveBanner}
               ${renderWeaponDetailsContent(sheetWeaponPvE, sheetPerksPvE || undefined, 'pve', equippedMasterwork, true)}
@@ -5044,7 +5061,7 @@ function injectPopupSummary(
             <div class="aegis-popup-dual-col aegis-col-pvp">
               <div class="aegis-popup-col-header">
                 <span class="aegis-popup-col-title">${t('modePvp')}</span>
-                ${sheetWeaponPvP.tier ? `<span class="aegis-mini-tier-badge aegis-badge-${tierLetter}">${sheetWeaponPvP.tier} Tier</span>` : ''}
+                ${sheetWeaponPvP.tier ? `<span class="aegis-tooltip-sheet-badge aegis-tier-${tierLetter}">${t('weaponTier', { tier: sheetWeaponPvP.tier })}</span>` : ''}
               </div>
               ${pvpBanner}
               ${renderWeaponDetailsContent(sheetWeaponPvP, sheetPerksPvP || undefined, 'pvp', equippedMasterwork, true)}
@@ -5198,20 +5215,19 @@ function injectArmoryEnhancements(
 
       bannerHtml = `
         ${sheetWeaponPvE?.tier ? `<span class="aegis-popup-meta-badge aegis-tier-${pveTier}" style="font-size: 11px; padding: 2px 7px;">PvE: ${sheetWeaponPvE.tier} Tier</span>` : ''}
-        ${sheetWeaponPvE?.rank ? `<span class="aegis-armory-rank-pill aegis-pve-pill">🏆 PvE Rank #${sheetWeaponPvE.rank} in Category</span>` : ''}
+        ${sheetWeaponPvE?.rank ? `<span class="aegis-armory-rank-pill aegis-pve-pill">PvE Rank #${sheetWeaponPvE.rank} in Category</span>` : ''}
         ${sheetWeaponPvP?.tier ? `<span class="aegis-popup-meta-badge aegis-tier-${pvpTier}" style="font-size: 11px; padding: 2px 7px;">PvP: ${sheetWeaponPvP.tier} Tier</span>` : ''}
-        ${sheetWeaponPvP?.rank ? `<span class="aegis-armory-rank-pill aegis-pvp-pill">⚔️ PvP Rank #${sheetWeaponPvP.rank} in Category</span>` : ''}
+        ${sheetWeaponPvP?.rank ? `<span class="aegis-armory-rank-pill aegis-pvp-pill">PvP Rank #${sheetWeaponPvP.rank} in Category</span>` : ''}
       `;
     } else if (sheetWeapon) {
       const tierLetter = sheetWeapon.tier ? sheetWeapon.tier.charAt(0).toLowerCase() : '';
       const tierClass = `aegis-tier-${tierLetter}`;
       const isPvP = scoringSource.toLowerCase().includes('finnald') || aegisMode === 'pvp';
-      const icon = isPvP ? '⚔️' : '🏆';
       const pillClass = isPvP ? 'aegis-pvp-pill' : 'aegis-pve-pill';
 
       bannerHtml = `
         ${sheetWeapon.tier ? `<span class="aegis-popup-meta-badge ${tierClass}" style="font-size: 11px; padding: 2px 7px;">${sheetWeapon.tier} Tier</span>` : ''}
-        ${sheetWeapon.rank ? `<span class="aegis-armory-rank-pill ${pillClass}">${icon} ${t('rankInCategory', { rank: sheetWeapon.rank })}</span>` : ''}
+        ${sheetWeapon.rank ? `<span class="aegis-armory-rank-pill ${pillClass}">${t('rankInCategory', { rank: sheetWeapon.rank })}</span>` : ''}
       `;
     }
 
@@ -5297,7 +5313,7 @@ function injectArmoryEnhancements(
           <div class="aegis-popup-dual-col aegis-col-pve">
             <div class="aegis-popup-col-header">
               <span class="aegis-popup-col-title">${t('modePve')}</span>
-              ${sheetWeaponPvE.tier ? `<span class="aegis-mini-tier-badge aegis-badge-${tierLetter}">${sheetWeaponPvE.tier} Tier</span>` : ''}
+              ${sheetWeaponPvE.tier ? `<span class="aegis-tooltip-sheet-badge aegis-tier-${tierLetter}">${t('weaponTier', { tier: sheetWeaponPvE.tier })}</span>` : ''}
             </div>
             ${pveBanner}
             ${renderWeaponDetailsContent(sheetWeaponPvE, sheetPerksPvE || undefined, 'pve', equippedMasterwork, true)}
@@ -5311,7 +5327,7 @@ function injectArmoryEnhancements(
           <div class="aegis-popup-dual-col aegis-col-pvp">
             <div class="aegis-popup-col-header">
               <span class="aegis-popup-col-title">${t('modePvp')}</span>
-              ${sheetWeaponPvP.tier ? `<span class="aegis-mini-tier-badge aegis-badge-${tierLetter}">${sheetWeaponPvP.tier} Tier</span>` : ''}
+              ${sheetWeaponPvP.tier ? `<span class="aegis-tooltip-sheet-badge aegis-tier-${tierLetter}">${t('weaponTier', { tier: sheetWeaponPvP.tier })}</span>` : ''}
             </div>
             ${pvpBanner}
             ${renderWeaponDetailsContent(sheetWeaponPvP, sheetPerksPvP || undefined, 'pvp', equippedMasterwork, true)}
@@ -5356,21 +5372,27 @@ function injectArmoryEnhancements(
  */
 const badgeTemplates = new Map<string, HTMLDivElement>();
 const renderedBadges = new WeakMap<HTMLDivElement, HTMLDivElement>();
-const pendingFooterBadges = new Map<HTMLElement, { target: HTMLElement; badge: HTMLDivElement; grade: string }>();
-let footerFrame = 0;
+// Store the final display grade, including armor and dual grades. Cosmetic
+// changes must not invalidate scoring caches or rebuild item details.
+const badgeResults = new WeakMap<HTMLElement, ScoringResult>();
+const badgePresentationQueue = createItemQueue(item => {
+  const result = badgeResults.get(item);
+  if (result) injectBadge(item, result);
+}, items => scheduleOpacityUpdate(items));
+let badgePresentationTimer: ReturnType<typeof setTimeout> | undefined;
 
-function flushFooterBadges() {
-  footerFrame = 0;
-  const items: HTMLElement[] = [];
-  for (const [item, { target, badge, grade }] of pendingFooterBadges) {
-    if (!item.isConnected || !item.contains(target)) continue;
-    applyGradeColors(badge);
-    applyGradeGlow(target, grade);
-    target.appendChild(badge);
-    items.push(item);
-  }
-  pendingFooterBadges.clear();
-  if (items.length) scheduleOpacityUpdate(items);
+function scheduleBadgePresentation() {
+  // Discard unfinished work as soon as a newer choice arrives. Each slice
+  // reads the current settings; no previous selection is captured in a job.
+  badgePresentationQueue.clear();
+  clearTimeout(badgePresentationTimer);
+  badgePresentationTimer = setTimeout(() => {
+    document.querySelectorAll<HTMLElement>('[data-aegis-item-hash]').forEach(item => {
+      if (badgeResults.has(item)) badgePresentationQueue.add(item);
+    });
+    const explorer = document.querySelector('.aegis-explorer-panel');
+    if (explorer && explorer.classList.contains('open')) renderResults();
+  }, 100);
 }
 
 function getBadgeTemplate(result: ScoringResult, styleKey: string): HTMLDivElement {
@@ -5504,11 +5526,31 @@ function injectBadge(el: HTMLElement, result: ScoringResult) {
 
   // Deduplicate: Find root item container to ensure EXACTLY 1 badge per item tile in DIM Stable and Beta
   const itemContainer = (el.closest('[data-aegis-item-hash]') as HTMLElement) || el;
+  badgeResults.set(itemContainer, result);
   let badgeTarget: HTMLElement | null;
   const visibility = aegisBadgeVisibility[badgeCategory(itemContainer)];
   if (visibility === 'off') {
-    removeBadge(el);
+    removeBadge(el, true);
     return;
+  }
+
+  let effectiveResult = result;
+  if (aegisMode === 'both' && aegisBadgeActivityMode !== 'follow' && !result.grade?.includes('/')) {
+    const data = weaponDataMap.get(itemContainer);
+    const chosenGrade = aegisBadgeActivityMode === 'pve' ? result.pveGrade : result.pvpGrade;
+    const chosenSub = aegisBadgeActivityMode === 'pve' ? data?.pveResult : data?.pvpResult;
+    if (!chosenGrade || chosenGrade === '—') {
+      removeBadge(el, true);
+      return;
+    }
+    effectiveResult = {
+      ...result,
+      grade: chosenGrade,
+      upgradeAvailable: !!chosenSub?.upgradeAvailable,
+      isPerfect5of5: !!chosenSub?.isPerfect5of5,
+      isOmniRoll: !!chosenSub?.isOmniRoll,
+      customGrading: !!chosenSub?.customGrading,
+    };
   }
 
   if (IS_WINNOWER_HOST) {
@@ -5516,7 +5558,7 @@ function injectBadge(el: HTMLElement, result: ScoringResult) {
     // fallback (a <div> child of a React-managed <tr> is invalid table DOM).
     badgeTarget = itemContainer.querySelector<HTMLElement>('[data-aegis-badge-slot]');
     if (!badgeTarget) {
-      removeBadge(el);
+      removeBadge(el, true);
       return;
     }
   } else {
@@ -5526,24 +5568,23 @@ function injectBadge(el: HTMLElement, result: ScoringResult) {
     if (!badgeTarget) {
       badgeTarget = itemContainer;
     }
-    // Ensure the badge target is relatively positioned so the absolute badge is anchored to it
-    if (badgeTarget.style.getPropertyValue('position') !== 'relative' || badgeTarget.style.getPropertyPriority('position') !== 'important') {
+    // Only add relative positioning when static so positioned Compare/Beta tiles are not stacked.
+    if (getComputedStyle(badgeTarget).position === 'static') {
       badgeTarget.style.setProperty('position', 'relative', 'important');
     }
   }
 
   // S-tier gold glow is DIM-only; Winnower styles its chip in its own CSS.
   if (!IS_WINNOWER_HOST) {
-    applyGradeGlow(badgeTarget, result.grade || '');
+    applyGradeGlow(badgeTarget, effectiveResult.grade || '');
   }
 
   // Render off-document, then update the existing badge only where needed.
   const existingBadges = Array.from(itemContainer.querySelectorAll('.aegis-badge'));
-  const pendingBadge = pendingFooterBadges.get(itemContainer)?.badge;
-  pendingFooterBadges.delete(itemContainer);
-  if (!existingBadges.length && pendingBadge) existingBadges.push(pendingBadge);
-  const styleKey = aegisBadgeStyle === 'footer' && (IS_WINNOWER_HOST || !badgeTarget.matches('.item-drag-container > .item')) ? 'notch' : aegisBadgeStyle;
-  const template = getBadgeTemplate(result, styleKey);
+  // Compare, Armory, vendors, and item pickers use the same DIM tile without a drag wrapper.
+  // Keep the inline fallback for Winnower's name-cell slot and targets without DIM's tile layout.
+  const styleKey = aegisBadgeStyle === 'footer' && (IS_WINNOWER_HOST || !badgeTarget.matches('.item')) ? 'notch' : aegisBadgeStyle;
+  const template = getBadgeTemplate(effectiveResult, styleKey);
   const badge = (existingBadges[0] || template.cloneNode(true)) as HTMLDivElement;
   if (existingBadges.length) {
     if (badge.className !== template.className) badge.className = template.className;
@@ -5556,13 +5597,11 @@ function injectBadge(el: HTMLElement, result: ScoringResult) {
   }
   applyGradeColors(badge);
   applyBadgePresentation(badge, visibility);
-  badge.title = result.customGrading ? t('customPerkGrading') : '';
+  badge.title = effectiveResult.customGrading ? t('customPerkGrading') : '';
   if (badge.parentElement !== badgeTarget) {
-    if (styleKey === 'footer' && pendingProcessTargets.hasWork()) {
-      pendingFooterBadges.set(itemContainer, { target: badgeTarget, badge, grade: result.grade || '' });
-      footerFrame ||= requestAnimationFrame(flushFooterBadges);
-    } else badgeTarget.appendChild(badge);
+    badgeTarget.appendChild(badge);
   }
+  updateFooterSize(badge, aegisGradeDisplayMode === 'dual');
   for (const duplicate of existingBadges.slice(1)) duplicate.remove();
 
   // Winnower: click the badge to pin its tooltip (hover-only tooltips can't
@@ -5583,15 +5622,15 @@ function injectBadge(el: HTMLElement, result: ScoringResult) {
 /**
  * Removes the Aegis badge overlay from a weapon tile if it exists.
  */
-function removeBadge(el: HTMLElement) {
+function removeBadge(el: HTMLElement, keepResult = false) {
   const itemContainer = (el.closest('[data-aegis-item-hash]') as HTMLElement) || el;
-  pendingFooterBadges.delete(itemContainer);
+  if (!keepResult) badgeResults.delete(itemContainer);
   itemContainer.classList.remove('aegis-gold-glow');
   const badgeTarget = itemContainer.querySelector('.item, .item-tile') || itemContainer.querySelector('[class*="StoreItem"], [class*="InventoryItem"], [class*="ItemTile"]');
   if (badgeTarget) {
     badgeTarget.classList.remove('aegis-gold-glow');
   }
-  itemContainer.querySelectorAll('.aegis-badge').forEach((b) => b.remove());
+  itemContainer.querySelectorAll<HTMLElement>('.aegis-badge').forEach(b => { releaseFooterSize(b); b.remove(); });
 }
 
 /**
@@ -5965,7 +6004,7 @@ function processElement(el: HTMLElement) {
         shoppingAlt,
       });
 
-      if (sheetArmor || shoppingItem || shoppingAlt) {
+      if ((sheetArmor || shoppingItem || shoppingAlt) && !el.closest('[class*="Compare"], [class*="compare"]')) {
         const rating2Val = getGradeValue(sheetArmor?.piece2Rating || '');
         const rating4Val = getGradeValue(sheetArmor?.piece4Rating || '');
         const bestRating = sheetArmor ? (rating2Val >= rating4Val ? sheetArmor.piece2Rating : sheetArmor.piece4Rating) : '';
@@ -6015,9 +6054,14 @@ function processElement(el: HTMLElement) {
 
       if (result.grade) {
         const isPopup = !IS_WINNOWER_HOST && el.matches('[class*="ItemPopup"], [class*="item-popup"], [class*="Sheet"], [class*="sheet"], .item-popup');
+        const isItemTile = IS_WINNOWER_HOST
+          ? el.hasAttribute('data-aegis-item-hash')
+          : el.matches('[id^="item-"], [class*="StoreItem"], [class*="InventoryItem"], [class*="ItemTile"], [class*="item-tile"], .item-tile, .item');
 
-        if (!isPopup) {
+        if (!isPopup && isItemTile) {
           injectBadge(el, result);
+        } else if (!isPopup) {
+          removeBadge(el);
         }
 
         // DIM-only, as in the weapon path: Winnower has no item popups.
@@ -6186,7 +6230,7 @@ function processElement(el: HTMLElement) {
     });
 
     // Index into playerVaultInventory for Shopping List Audit
-    if (result.grade) {
+    if (result.grade && !el.closest('[class*="Compare"], [class*="compare"]')) {
       const lookupKey = normWName;
       const existing = playerVaultInventory.get(lookupKey) || [];
       const instanceId = el.getAttribute('data-aegis-instance-id') || el.getAttribute('data-aegis-item-id') || undefined;
@@ -6546,9 +6590,7 @@ function setupSearchWidget() {
     wsInput?.addEventListener('input', () => {
       populateComboboxMenu('widget-source');
       if (wsInput.value.trim()) {
-        searchInput.value = `aegis:s:${wsInput.value.trim()}`;
-        searchInput.dispatchEvent(new Event('input', { bubbles: true }));
-        searchInput.dispatchEvent(new Event('change', { bubbles: true }));
+        setDimSearchInput(searchInput, `aegis:s:${wsInput.value.trim()}`);
       }
     });
   }
@@ -6599,9 +6641,7 @@ function setupSearchWidget() {
     const op = activeCondition === '=' ? '' : activeCondition;
     const query = `${prefix}${op}${grade}`;
 
-    searchInput.value = query;
-    searchInput.dispatchEvent(new Event('input', { bubbles: true }));
-    searchInput.dispatchEvent(new Event('change', { bubbles: true }));
+    setDimSearchInput(searchInput, `${query} `);
 
     menu.classList.add('hidden');
   });
@@ -6614,9 +6654,7 @@ function setupSearchWidget() {
 
     const query = btn.getAttribute('data-shortcut');
     if (query) {
-      searchInput.value = query;
-      searchInput.dispatchEvent(new Event('input', { bubbles: true }));
-      searchInput.dispatchEvent(new Event('change', { bubbles: true }));
+      setDimSearchInput(searchInput, `${query} `);
     }
     menu.classList.add('hidden');
   });
@@ -6624,9 +6662,7 @@ function setupSearchWidget() {
   // Handle Clear Filter click
   const clearBtn = menu.querySelector('.aegis-menu-clear-btn') as HTMLButtonElement;
   clearBtn.addEventListener('click', () => {
-    searchInput.value = '';
-    searchInput.dispatchEvent(new Event('input', { bubbles: true }));
-    searchInput.dispatchEvent(new Event('change', { bubbles: true }));
+    setDimSearchInput(searchInput, '');
     menu.classList.add('hidden');
   });
 
@@ -6642,6 +6678,83 @@ function setupSearchWidget() {
 
 let activeAegisFilter: string | null = null;
 let activeAegisFilterLabel: string | null = null;
+let activeAegisMatchedIds: string[] = [];
+let aegisPillCountTimer: ReturnType<typeof setTimeout> | undefined;
+
+function collectMatchingDimIds(): string[] {
+  if (!activeAegisFilter || IS_WINNOWER_HOST) return [];
+  const searchInput = document.querySelector('input[name="filter"], input[placeholder*="filter" i], input[type="search"]') as HTMLInputElement | null;
+  const hasDimFilter = !!(searchInput?.value.trim());
+  const ids: string[] = [];
+  const seen = new Set<string>();
+  const dimCheckCache = new Map<HTMLElement, boolean>();
+
+  const isDimmedByDim = (el: HTMLElement | null): boolean => {
+    if (!el || el === document.body) return false;
+    const cached = dimCheckCache.get(el);
+    if (cached !== undefined) return cached;
+    let dimmed = el.classList.contains('search-hidden');
+    if (!dimmed) {
+      const style = window.getComputedStyle(el);
+      const opacity = parseFloat(style.opacity || '1');
+      const filter = style.filter || '';
+      dimmed = opacity < 0.9 || filter.includes('opacity') || filter.includes('grayscale');
+    }
+    if (!dimmed && el.parentElement) {
+      dimmed = isDimmedByDim(el.parentElement);
+    }
+    dimCheckCache.set(el, dimmed);
+    return dimmed;
+  };
+
+  document.querySelectorAll<HTMLElement>('[data-aegis-item-hash]').forEach(item => {
+    if (item.closest('.item-popup, [class*="item-popup"], [class*="ItemPopup"], [class*="Compare"], [class*="compare"]')) return;
+    if (item.style.pointerEvents === 'none' || item.style.opacity === '0.15') return;
+    if (hasDimFilter && isDimmedByDim(item)) return;
+    const id = item.getAttribute('data-aegis-instance-id') || item.getAttribute('data-aegis-item-id');
+    if (id && !seen.has(id)) {
+      seen.add(id);
+      ids.push(id);
+    }
+  });
+  return ids;
+}
+
+function updateAegisPillLayout(searchInput: HTMLInputElement, pill: HTMLElement | null) {
+  if (!pill) {
+    searchInput.style.removeProperty('padding-left');
+    return;
+  }
+  requestAnimationFrame(() => {
+    if (pill.isConnected) {
+      const pillWidth = pill.getBoundingClientRect().width || 100;
+      searchInput.style.setProperty('padding-left', `${36 + pillWidth + 8}px`, 'important');
+    }
+  });
+}
+
+function updateAegisPillCount() {
+  if (IS_WINNOWER_HOST) return;
+  const searchInput = document.querySelector('input[name="filter"], input[placeholder*="filter" i], input[type="search"]') as HTMLInputElement | null;
+  if (!searchInput) return;
+  const pill = searchInput.parentElement?.querySelector('.aegis-filter-pill') as HTMLElement | null;
+  if (!activeAegisFilter) {
+    activeAegisMatchedIds = [];
+    return;
+  }
+  activeAegisMatchedIds = collectMatchingDimIds();
+  if (!pill) return;
+  const textSpan = pill.querySelector('.aegis-pill-text');
+  if (textSpan) {
+    const label = activeAegisFilterLabel || 'Aegis Filter';
+    textSpan.textContent = `${label} (${activeAegisMatchedIds.length})`;
+  }
+  const selectBtn = pill.querySelector<HTMLButtonElement>('.aegis-pill-select-btn');
+  if (selectBtn) {
+    selectBtn.disabled = activeAegisMatchedIds.length === 0;
+  }
+  updateAegisPillLayout(searchInput, pill);
+}
 
 function renderAegisFilterPill() {
   if (IS_WINNOWER_HOST) return; // DIM-only aegis: filter UI
@@ -6654,6 +6767,7 @@ function renderAegisFilterPill() {
   let pill = searchWrapper.querySelector('.aegis-filter-pill') as HTMLElement | null;
   
   if (!activeAegisFilter) {
+    activeAegisMatchedIds = [];
     if (pill) {
       pill.remove();
       searchInput.style.removeProperty('padding-left');
@@ -6670,35 +6784,53 @@ function renderAegisFilterPill() {
   const textSpan = document.createElement('span');
   textSpan.className = 'aegis-pill-text';
   textSpan.textContent = activeAegisFilterLabel || 'Aegis Filter';
+
+  const selectBtn = document.createElement('button');
+  selectBtn.type = 'button';
+  selectBtn.className = 'aegis-pill-select-btn';
+  selectBtn.textContent = t('selectInDim');
+  selectBtn.title = t('selectInDimTitle');
+  selectBtn.disabled = activeAegisMatchedIds.length === 0;
   
   const closeBtn = document.createElement('button');
   closeBtn.type = 'button';
   closeBtn.className = 'aegis-pill-close';
   closeBtn.innerHTML = '&times;';
   
-  pill.replaceChildren(textSpan, closeBtn);
+  pill.replaceChildren(textSpan, selectBtn, closeBtn);
+
+  selectBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const ids = collectMatchingDimIds();
+    if (ids.length === 0) return;
+    activeAegisFilter = null;
+    activeAegisFilterLabel = null;
+    activeAegisMatchedIds = [];
+    renderAegisFilterPill();
+    evaluateAegisFiltering();
+    triggerDimSearchForIds(ids);
+    searchInput.focus();
+  });
 
   closeBtn.addEventListener('click', (e) => {
     e.stopPropagation();
     activeAegisFilter = null;
     activeAegisFilterLabel = null;
+    activeAegisMatchedIds = [];
     renderAegisFilterPill();
+    evaluateAegisFiltering();
     
     // Trigger search input update
     searchInput.dispatchEvent(new Event('input', { bubbles: true }));
   });
 
   // Adjust padding-left on search input
-  requestAnimationFrame(() => {
-    if (pill) {
-      const pillWidth = pill.getBoundingClientRect().width || 100;
-      searchInput.style.setProperty('padding-left', `${36 + pillWidth + 8}px`, 'important');
-    }
-  });
+  updateAegisPillLayout(searchInput, pill);
 }
 
 function evaluateAegisFiltering(items?: HTMLElement[] | NodeListOf<HTMLElement>) {
   if (IS_WINNOWER_HOST) return; // DIM-only aegis: filter UI
+  const isFullPass = !items;
   items ??= document.querySelectorAll<HTMLElement>('[data-aegis-item-hash]');
   
   if (!activeAegisFilter) {
@@ -6707,6 +6839,7 @@ function evaluateAegisFiltering(items?: HTMLElement[] | NodeListOf<HTMLElement>)
       item.style.removeProperty('filter');
       item.style.removeProperty('pointer-events');
     });
+    if (isFullPass) activeAegisMatchedIds = [];
     return;
   }
 
@@ -6719,25 +6852,29 @@ function evaluateAegisFiltering(items?: HTMLElement[] | NodeListOf<HTMLElement>)
     let isMatch = false;
     const isArmor = grade.includes('/');
 
-    const shoppingItem = aegisMode === 'pvp'
+    const effectiveFilterMode = (aegisMode === 'both' && aegisBadgeActivityMode !== 'follow')
+      ? aegisBadgeActivityMode
+      : aegisMode;
+
+    const shoppingItem = effectiveFilterMode === 'pvp'
       ? data?.shoppingItemPvP
-      : (aegisMode === 'both'
+      : (effectiveFilterMode === 'both'
           ? (data?.shoppingItemPvE || data?.shoppingItemPvP || data?.shoppingItem)
           : (data?.shoppingItemPvE || data?.shoppingItem));
-    const shoppingAlt = aegisMode === 'pvp'
+    const shoppingAlt = effectiveFilterMode === 'pvp'
       ? data?.shoppingAltPvP
-      : (aegisMode === 'both'
+      : (effectiveFilterMode === 'both'
           ? (data?.shoppingAltPvE || data?.shoppingAltPvP || data?.shoppingAlt)
           : (data?.shoppingAltPvE || data?.shoppingAlt));
-    const sheetW = aegisMode === 'pvp'
+    const sheetW = effectiveFilterMode === 'pvp'
       ? (data?.sheetWeaponPvP || data?.sheetWeapon)
-      : (aegisMode === 'both'
+      : (effectiveFilterMode === 'both'
           ? (data?.sheetWeaponPvE || data?.sheetWeaponPvP || data?.sheetWeapon)
           : (data?.sheetWeaponPvE || data?.sheetWeapon));
     const weaponName = (data?.name || '').toLowerCase().trim();
-    const isBestInClass = !!(aegisMode === 'pvp'
+    const isBestInClass = !!(effectiveFilterMode === 'pvp'
       ? data?.isBestInClassPvP
-      : (aegisMode === 'both'
+      : (effectiveFilterMode === 'both'
           ? (data?.isBestInClassPvE || data?.isBestInClassPvP || data?.isBestInClass)
           : (data?.isBestInClassPvE || data?.isBestInClass)));
 
@@ -6769,18 +6906,27 @@ function evaluateAegisFiltering(items?: HTMLElement[] | NodeListOf<HTMLElement>)
         const isSplit = grade.includes('|');
         const pvePart = rollGradeDisplay(result?.pveGrade || (isSplit ? grade.split('|')[0] : ''));
         const pvpPart = rollGradeDisplay(result?.pvpGrade || (isSplit ? grade.split('|')[1] : ''));
+        const useSplitFilter = isSplit && effectiveFilterMode === 'both';
+        const scopedSubResult = (aegisMode === 'both' && aegisBadgeActivityMode !== 'follow')
+          ? (aegisBadgeActivityMode === 'pve' ? data?.pveResult : data?.pvpResult)
+          : result;
 
         const weaponRank = sheetW?.tier || '';
-        const perkRank = isSplit ? '' : rollGradeDisplay(grade);
+        const perkRank = useSplitFilter
+          ? ''
+          : (isSplit ? (effectiveFilterMode === 'pve' ? pvePart : pvpPart) : rollGradeDisplay(grade));
+        const effectiveSingleGrade = isSplit
+          ? (effectiveFilterMode === 'pve' ? (result?.pveGrade || grade.split('|')[0]).toLowerCase().trim() : (result?.pvpGrade || grade.split('|')[1]).toLowerCase().trim())
+          : grade;
 
         if (targetQuery === '5/5' || targetQuery === 'perfect' || targetQuery === '5of5' || targetQuery === 'godroll') {
-          isMatch = !!result?.isPerfect5of5;
+          isMatch = !!scopedSubResult?.isPerfect5of5;
         } else if (targetQuery === 'omni' || targetQuery === 'master' || targetQuery === 'allperks') {
-          isMatch = !!result?.isOmniRoll;
+          isMatch = !!scopedSubResult?.isOmniRoll;
         } else if (targetQuery === 'upgradeable' || targetQuery === 'upgradable' || targetQuery === 'upgrade') {
-          isMatch = !!result?.upgradeAvailable;
+          isMatch = !!scopedSubResult?.upgradeAvailable;
         } else if (targetQuery === 'god') {
-          isMatch = isSplit 
+          isMatch = useSplitFilter 
             ? (compareGrades(pvePart, '>=s') || compareGrades(pvpPart, '>=s'))
             : compareGrades(perkRank, '>=s');
         } else if (targetQuery === 'bis' || targetQuery === 'bestinclass') {
@@ -6798,9 +6944,9 @@ function evaluateAegisFiltering(items?: HTMLElement[] | NodeListOf<HTMLElement>)
         } else if (targetQuery === 'shopping:high' || targetQuery === 'priority:1' || targetQuery === 'priority:high') {
           isMatch = shoppingItem?.priority === 'high';
         } else if (targetQuery === 'shopping:ready') {
-          isMatch = !!shoppingItem && (isSplit ? (compareGrades(pvePart, '>=a') || compareGrades(pvpPart, '>=a')) : compareGrades(perkRank, '>=a'));
+          isMatch = !!shoppingItem && (useSplitFilter ? (compareGrades(pvePart, '>=a') || compareGrades(pvpPart, '>=a')) : compareGrades(perkRank, '>=a'));
         } else if (targetQuery === 'shopping:farm' || targetQuery === 'shopping:suboptimal') {
-          isMatch = !!shoppingItem && !(isSplit ? (compareGrades(pvePart, '>=a') || compareGrades(pvpPart, '>=a')) : compareGrades(perkRank, '>=a'));
+          isMatch = !!shoppingItem && !(useSplitFilter ? (compareGrades(pvePart, '>=a') || compareGrades(pvpPart, '>=a')) : compareGrades(perkRank, '>=a'));
         } else if (targetQuery === 'shopping:alt' || targetQuery === 'shopping:alternative') {
           isMatch = !!shoppingAlt;
         } else if (targetQuery.startsWith('s:') || targetQuery.startsWith('source:')) {
@@ -6812,13 +6958,13 @@ function evaluateAegisFiltering(items?: HTMLElement[] | NodeListOf<HTMLElement>)
           isMatch = compareGrades(weaponRank, targetRank);
         } else if (targetQuery.startsWith('p:') || targetQuery.startsWith('perk:')) {
           const targetRank = targetQuery.startsWith('p:') ? targetQuery.substring(2) : targetQuery.substring(5);
-          isMatch = isSplit 
+          isMatch = useSplitFilter 
             ? (compareGrades(pvePart, targetRank) || compareGrades(pvpPart, targetRank))
             : compareGrades(perkRank, targetRank);
         } else {
-          isMatch = isSplit
+          isMatch = useSplitFilter
             ? (compareGrades(pvePart, targetQuery) || compareGrades(pvpPart, targetQuery))
-            : (compareGrades(grade, targetQuery) || compareGrades(weaponRank, targetQuery) || compareGrades(perkRank, targetQuery));
+            : (compareGrades(effectiveSingleGrade, targetQuery) || compareGrades(weaponRank, targetQuery) || compareGrades(perkRank, targetQuery));
         }
       }
     }
@@ -6835,6 +6981,10 @@ function evaluateAegisFiltering(items?: HTMLElement[] | NodeListOf<HTMLElement>)
       item.style.setProperty('pointer-events', 'none', 'important');
     }
   });
+
+  if (isFullPass) {
+    updateAegisPillCount();
+  }
 }
 
 function getAegisFilterLabel(targetQuery: string): string {
@@ -6861,12 +7011,17 @@ function getAegisFilterLabel(targetQuery: string): string {
   if (parts.length >= 2) {
     const type = parts[0];
     const rank = parts[parts.length - 1];
-    const hasOp = q.includes('>=') || q.includes('<=');
-    const op = hasOp ? (q.includes('>=') ? ' >= ' : ' <= ') : ' = ';
-    const cleanRank = rank.replace(/>=/g, '').replace(/<=/g, '').toUpperCase();
+    let op = ' = ';
+    if (rank.startsWith('>=')) op = ' >= ';
+    else if (rank.startsWith('<=')) op = ' <= ';
+    else if (rank.startsWith('>')) op = ' > ';
+    else if (rank.startsWith('<')) op = ' < ';
+    const cleanRank = rank.replace(/^(>=|<=|>|<)/, '').toUpperCase();
     
     let typeLabel = 'Perk';
     if (type === 'w' || type === 'weapon') typeLabel = 'Weapon';
+    else if (type === 'pve') typeLabel = 'PvE';
+    else if (type === 'pvp') typeLabel = 'PvP';
     else if (type === 'a' || type === 'armor') {
       if (q.includes('2p') || q.includes('2piece')) typeLabel = 'Armor 2pc';
       else if (q.includes('4p') || q.includes('4piece')) typeLabel = 'Armor 4pc';
@@ -6885,15 +7040,13 @@ function processCompletedAegisToken(searchInput: HTMLInputElement, val: string, 
   activeAegisFilter = fullMatchText;
   activeAegisFilterLabel = getAegisFilterLabel(targetQuery);
 
-  // Strip aegis: filter token from search input
+  // Strip aegis: filter token from search input using React-safe setter
   const newVal = val.replace(aegisMatch[0], '').replace(/\s+/g, ' ').trim();
-  searchInput.value = newVal;
-
   renderAegisFilterPill();
-
-  // Dispatch input event so DIM processes remaining text (e.g. is:handcannon)
-  searchInput.dispatchEvent(new Event('input', { bubbles: true }));
+  setDimSearchInput(searchInput, newVal);
   evaluateAegisFiltering();
+  clearTimeout(aegisPillCountTimer);
+  aegisPillCountTimer = setTimeout(updateAegisPillCount, 300);
 }
 
 function setupSearchFilterObserver() {
@@ -6940,6 +7093,10 @@ function setupSearchFilterObserver() {
 
     // Run custom Aegis highlighting on all item elements
     evaluateAegisFiltering();
+    if (hasPill && activeAegisFilter) {
+      clearTimeout(aegisPillCountTimer);
+      aegisPillCountTimer = setTimeout(updateAegisPillCount, 300);
+    }
   });
 
   // Handle Enter / Tab keys to convert typed aegis: token into a pill
@@ -6948,6 +7105,7 @@ function setupSearchFilterObserver() {
       const val = searchInput.value;
       const match = val.match(/\baegis:([a-z0-9+:-><=/]+)/i);
       if (match) {
+        e.preventDefault();
         processCompletedAegisToken(searchInput, val, match);
       }
     }
@@ -6987,7 +7145,7 @@ function reprocessAllElements() {
     processElement(elements[i]);
   }
   const explorerPanel = document.querySelector('.aegis-explorer-panel');
-  if (explorerPanel && !explorerPanel.classList.contains('hidden')) {
+  if (explorerPanel && explorerPanel.classList.contains('open')) {
     renderResults();
   }
   evaluateAegisFiltering();
@@ -7194,6 +7352,7 @@ function flushPendingOpacity() {
   if (!opacityUpdateRoots.size || Date.now() - lastScrollTime < TOOLTIP_SCROLL_SUPPRESS_MS) return;
   updateBadgesOpacity(opacityUpdateRoots);
   opacityUpdateRoots.clear();
+  if (activeAegisFilter) updateAegisPillCount();
 }
 
 function scheduleOpacityUpdate(roots: Iterable<HTMLElement> = [document.body]) {
@@ -7208,10 +7367,6 @@ function scheduleOpacityUpdate(roots: Iterable<HTMLElement> = [document.body]) {
     if (Date.now() - lastScrollTime < TOOLTIP_SCROLL_SUPPRESS_MS) {
       setTimeout(() => requestAnimationFrame(tryRun), 150);
       return;
-    }
-    if (footerFrame) {
-      cancelAnimationFrame(footerFrame);
-      flushFooterBadges();
     }
     opacityUpdateScheduled = false;
     flushPendingOpacity();
@@ -7301,15 +7456,18 @@ const dimmingObserver = new MutationObserver((mutations) => {
     if (seen.has(target)) continue;
     seen.add(target);
 
+    // Our body scroll flag changes hover effects, not search opacity. Skip it before
+    // descendant queries, otherwise each scroll burst queues a whole-vault dimming scan.
+    if (mutations[i].attributeName === 'class' && target === document.body &&
+        !dimmingClassesChanged(mutations[i].oldValue, target.classList, true)) continue;
+
     // Check element relevance FIRST before any CSS parsing
     const item = target.closest<HTMLElement>('[data-aegis-item-hash]');
     if (!item && !target.querySelector('.aegis-badge')) continue;
 
-    // Ignore only our glow class; simultaneous search-fade changes still count.
+    // Relevant class changes still require a check, including changes on ancestors.
     if (mutations[i].attributeName === 'class') {
-      const previous = new Set((mutations[i].oldValue || '').split(/\s+/).filter(name => name && name !== 'aegis-gold-glow'));
-      const current = Array.from(target.classList).filter(name => name !== 'aegis-gold-glow');
-      if (previous.size === current.length && current.every(name => previous.has(name))) continue;
+      if (target !== document.body && !dimmingClassesChanged(mutations[i].oldValue, target.classList)) continue;
       immediateRoots.add(item || target);
       continue;
     }
@@ -7363,7 +7521,7 @@ startDimmingObserver();
 addDiagnosticLog('Aegis isolated-world script initialized.');
 
 /**
- * Creates and displays a premium glassmorphic toast notification on the page.
+ * Creates and displays a toast notification on the page.
  */
 function showAegisToast(msg: string) {
   const existing = document.querySelector('.aegis-toast');
