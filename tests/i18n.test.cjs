@@ -11,7 +11,17 @@ const translations = Object.fromEntries(tables.properties.map(table => {
   assert.equal(new Set(entries.map(([key]) => key)).size, entries.length, 'Duplicate keys: ' + table.name.text);
   return [table.name.text, Object.fromEntries(entries)];
 }));
-const keys = new Set(['badgeColor', 'badgeColorPerk', 'badgeColorArchetype', 'badgeColorGradient', 'badgeMaxTierGlow', 'customPerkGrading']);
+const keys = new Set([
+  'badgeColor', 'badgeColorPerk', 'badgeColorArchetype', 'badgeColorGradient', 'badgeMaxTierGlow', 'customPerkGrading',
+  'chaseSearchPlaceholder', 'chaseTrackedCount', 'chaseCompletedCount', 'chaseEmptyTitle', 'chaseEmptyHint',
+  'chaseNoSearchMatches', 'chaseInList', 'chaseAddRoll', 'chaseCraftable', 'chaseUnknownSource',
+  'chaseMarkCompleted', 'chaseRemoveTitle', 'chaseAnyOption', 'chaseRecommendedPerksGroup', 'chaseAllPerksGroup',
+  'chaseBarrelSight', 'chaseMagBattery', 'chasePerk1Primary', 'chasePerk2Primary', 'chasePerk1Alt1',
+  'chasePerk2Alt1', 'chasePerk1Alt2', 'chasePerk2Alt2', 'chaseOriginTrait',
+  'shoppingTargetArchetype', 'shoppingBonusStat', 'shoppingLoadingHint', 'shoppingLoadingRetry', 'shoppingNoFilterMatches',
+  'closeExplorer', 'openExplorerTitle', 'diagnosticLogsTitle', 'destinyReportUnknownId', 'destinyReportUnknownIdTitle',
+  'dualModeRecommendations', 'armoryActivityTier', 'armoryActivityRankInCategory',
+]);
 const settings = ts.createSourceFile('grade-settings.ts', src('grade-settings.ts'), ts.ScriptTarget.Latest, true);
 function visit(node) {
   if (ts.isStringLiteral(node) && node.text in translations.en) keys.add(node.text);

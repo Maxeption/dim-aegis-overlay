@@ -4,13 +4,6 @@ const path = require('node:path');
 const vm = require('node:vm');
 const ts = require('typescript');
 
-// Run the actual initializer without loading the inventory content script.
-const source = ts.createSourceFile('content.ts', fs.readFileSync(path.join(__dirname, '../src/content.ts'), 'utf8'), ts.ScriptTarget.Latest, true);
-const initializer = source.statements.filter(node =>
-  (ts.isFunctionDeclaration(node) && node.name?.text === 'initAegisExplorer') ||
-  (ts.isVariableStatement(node) && node.declarationList.declarations.some(declaration => declaration.name.getText(source) === 'explorerUi'))
-).map(node => node.getText(source)).join('\n');
-
 const elements = [];
 const documentListeners = [];
 let closeClicks = 0;
@@ -59,6 +52,7 @@ const document = {
     node.querySelector = selector => ({ '.aegis-explorer-close': close, '.aegis-explorer-search-input': search })[selector] || null;
     return node;
   },
+  querySelector: () => null,
   querySelectorAll: selector => selector === '.aegis-combobox-menu' ? [menu] :
     selector === '.aegis-combobox-wrapper' ? [wrapper] :
     elements.filter(node => node.isConnected && ['aegis-fab', 'aegis-explorer-panel'].includes(node.className)),
@@ -68,11 +62,39 @@ const document = {
     if (index >= 0) documentListeners.splice(index, 1);
   },
 };
-const context = vm.createContext({ document, aegisMode: 'pve', diagnosticLogs: [], t: key => key,
-  getExplorerTitle: () => 'Explorer', populateFilters() {}, populateSourceFilter() {}, populateComboboxMenu() {}, renderResults() {},
+
+const panelSource = ts.transpileModule(
+  fs.readFileSync(path.join(__dirname, '../src/content/explorer/panel.ts'), 'utf8'),
+  { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }
+).outputText;
+
+const mocks = {
+  '../../i18n': { t: key => key },
+  '../diagnostics': { addDiagnosticLog() {}, diagnosticLogs: [] },
+  '../dim-search': { triggerDimSearch() {} },
+  '../manifest-weapons': { getManifestWeapon: () => null },
+  '../normalize': { normName: s => (s || '').toLowerCase().trim(), parseRecommendations: () => [] },
+  '../state': { contentState: { aegisMode: 'pve', activeTab: 'explorer', chaseList: {}, completedWeapons: {} } },
+  './chase-tab': { renderChaseTab() {}, cleanupChaseSearchListener() {}, createChaseItem: () => ({}) },
+  './combobox': { populateComboboxMenu() {}, populateFilters() {}, populateFramesFilter() {}, populateSourceFilter() {} },
+  './explorer-tab': { renderExplorerTab() {}, renderNextExplorerChunk() {}, updateProgressIndicator() {} },
+  './shopping-tab': { renderShoppingTab() {} },
+};
+
+const mod = { exports: {} };
+const context = vm.createContext({
+  document,
+  module: mod,
+  exports: mod.exports,
+  require: spec => {
+    if (Object.prototype.hasOwnProperty.call(mocks, spec)) return mocks[spec];
+    throw new Error(`Unexpected require in explorer-escape.test.cjs: ${spec}`);
+  },
 });
-vm.runInContext(ts.transpile(initializer, { target: ts.ScriptTarget.ES2020 }), context);
-const init = () => { context.initAegisExplorer(); return vm.runInContext('explorerUi', context); };
+vm.runInContext(panelSource, context);
+const { initAegisExplorer, getExplorerUi } = mod.exports;
+
+const init = () => { initAegisExplorer(); return getExplorerUi(); };
 let ui = init();
 assert.equal(documentListeners.filter(listener => listener.type === 'keydown').length, 1);
 assert.equal(documentListeners.find(listener => listener.type === 'keydown').capture, true, 'Escape must reach the listener before focused input handlers');

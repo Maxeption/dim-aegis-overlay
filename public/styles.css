@@ -6348,3 +6348,190 @@ button:has(> .aegis-popup-summary) {
 .item-drag-container[data-aegis-gradient-glow]:has(> .item > .aegis-badge[data-aegis-dimmed="1"])::after {
   opacity: .15;
 }
+
+/* Explorer, Chase, Shopping & Details Card Utility Classes */
+.aegis-chase-empty {
+  line-height: 1.6;
+}
+
+.aegis-chase-empty-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--aegis-text);
+  margin-bottom: 6px;
+}
+
+.aegis-combobox-empty {
+  padding: 8px;
+  font-size: 11px;
+  color: var(--aegis-text-muted);
+  text-align: center;
+}
+
+.aegis-combobox-check {
+  color: var(--aegis-gold);
+  font-weight: bold;
+  font-size: 11px;
+}
+
+.aegis-combobox-sublabel {
+  font-size: 10px;
+  opacity: 0.6;
+}
+
+.aegis-explorer-subname {
+  font-size: 11px;
+  opacity: 0.65;
+  font-weight: 400;
+}
+
+.aegis-explorer-row-header .aegis-checklist-toggle {
+  margin-right: 8px;
+}
+
+.aegis-explorer-row-header .aegis-checklist-checkbox {
+  margin: 0;
+  cursor: pointer;
+}
+
+.aegis-explorer-row-source {
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--aegis-gold);
+}
+
+.aegis-explorer-row-source-label {
+  color: var(--aegis-text-muted);
+  font-weight: 500;
+}
+
+.aegis-diagnostic-logs {
+  border-top: 1px solid var(--aegis-border-strong);
+  margin-top: auto;
+  font-size: 10px;
+  font-family: monospace;
+  color: var(--aegis-text-muted);
+  background: var(--aegis-surface);
+  padding: 4px 8px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.aegis-diagnostic-logs-summary {
+  cursor: pointer;
+  padding: 4px 0;
+  color: var(--aegis-gold);
+  font-weight: bold;
+  user-select: none;
+}
+
+.aegis-diagnostic-logs-content {
+  max-height: 120px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  margin-top: 4px;
+  padding-bottom: 8px;
+  font-size: 9px;
+  line-height: 1.3;
+}
+
+.aegis-shopping-empty {
+  line-height: 1.5;
+}
+
+.aegis-copy-empty {
+  padding: 3px 6px;
+}
+
+.aegis-status-pill-compact {
+  font-size: 8.5px;
+  padding: 1px 4px;
+}
+
+.aegis-shopping-alt-name {
+  font-weight: 700;
+  color: var(--aegis-text);
+  margin-right: 4px;
+}
+
+.aegis-shopping-source-val {
+  color: var(--aegis-gold);
+}
+
+.aegis-shopping-role-val {
+  color: #88c0d0;
+}
+
+.aegis-shopping-report-link {
+  gap: 4px;
+}
+
+.aegis-shopping-title-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.aegis-details-header-spaced {
+  margin-top: 8px;
+}
+
+.aegis-details-header-flex {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.aegis-details-source-badge {
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--aegis-gold);
+  background: rgba(255, 215, 0, 0.08);
+  padding: 2px 6px;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 215, 0, 0.2);
+  font-family: sans-serif;
+  letter-spacing: 0.1px;
+}
+
+.aegis-details-exotic-tag {
+  font-size: 10px;
+  font-weight: 700;
+  color: #38bdf8;
+  background: rgba(56, 189, 248, 0.1);
+  padding: 2px 6px;
+  border-radius: 4px;
+  border: 1px solid rgba(56, 189, 248, 0.2);
+}
+
+.aegis-details-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.aegis-details-body-flush {
+  margin-bottom: 0;
+}
+
+.aegis-details-body-spaced {
+  margin-bottom: 8px;
+}
+
+.aegis-popup-grade-badge-compact {
+  padding: 2px 6px;
+}
+
+.aegis-popup-row-between {
+  justify-content: space-between;
+}
+
+.aegis-popup-row-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
